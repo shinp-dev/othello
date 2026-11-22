@@ -410,8 +410,6 @@ private fun AuthenticatedApp(
                     settingsStore = edaxSettings,
                     engine = analysisEngine,
                     localStore = localRecordStore,
-                    researchParticipationRepository = component.researchParticipationRepository,
-                    researchPositionRepository = component.researchPositionRepository,
                     onBack = { destination = reviewBackDestination },
                     onOpenCommonSettings = {
                         commonSettingsBackDestination = AppDestination.REVIEW

@@ -725,8 +725,6 @@ internal fun ReviewScreenV2(
     settingsStore: EdaxSettingsStore,
     engine: ProductionAnalysisEngine,
     localStore: LocalGameRecordStore,
-    researchParticipationRepository: ResearchParticipationRepository?,
-    researchPositionRepository: ResearchPositionRepository?,
     onBack: () -> Unit,
     onOpenCommonSettings: () -> Unit,
     onSaveMemo: ((String?) -> Unit)? = null,
@@ -893,14 +891,24 @@ internal fun ReviewScreenV2(
             }
         }
         OutlinedButton(
-            onClick = { requested = !running; analysisRun++ },
+            onClick = {
+                if (running) {
+                    guard.invalidate()
+                    requested = false
+                    running = false
+                    engine.cancel()
+                    message = analysisCancelled
+                } else {
+                    requested = true
+                    analysisRun++
+                }
+            },
             enabled = status.nativeAvailable && analysisIssue == null,
             modifier = Modifier.fillMaxWidth(),
         ) { Text(appString(if (running) R.string.cancel_analysis else R.string.analyze_all_legal_moves)) }
         Text(message)
         variationSaveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         result?.evaluations.orEmpty().forEach { evaluation -> Text("${evaluation.move.coordinateLabel()} ${formatEvaluation(evaluation.score.value)}", style = MaterialTheme.typography.bodySmall) }
-        if (researchParticipationRepository != null && researchPositionRepository != null) ResearchReviewPanel(state, researchParticipationRepository, researchPositionRepository)
     }
     if (showMemoDialog) {
         AlertDialog(
