@@ -99,6 +99,10 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            applicationIdSuffix = ".opponentpreview"
+            versionNameSuffix = "-opponent-preview"
+        }
         getByName("release") {
             chanrivaUploadSigningConfig?.let { signingConfig = it }
         }
