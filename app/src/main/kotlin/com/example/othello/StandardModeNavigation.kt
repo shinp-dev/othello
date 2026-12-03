@@ -1,38 +1,25 @@
 package com.example.othello
 
 import androidx.activity.compose.BackHandler
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import coil3.compose.AsyncImage
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
@@ -46,16 +33,9 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -442,6 +422,7 @@ internal fun AuthenticatedModeRoute(
         ) { content, opponents, aiState, onRetryAi ->
             when (destination) {
                 AuthenticatedModeDestination.STANDARD_HOME -> StandardHomeScreen(
+                    initialPackId = selectedPackId,
                     opponents = opponents,
                     onPackSelected = { selectedPackId = it; destination = AuthenticatedModeDestination.STANDARD_AI },
                     onWinningTips = { destination = AuthenticatedModeDestination.STANDARD_WINNING_TIPS },
@@ -506,245 +487,11 @@ internal fun StandardHomeScreen(
     opponents: OpponentPackSnapshot,
     onPackSelected: (String) -> Unit,
     onWinningTips: () -> Unit,
+    initialPackId: String? = null,
+    loadRemoteCovers: Boolean = true,
 ) {
-    Box(modifier = Modifier.fillMaxSize()) {
-        Image(
-            painter = painterResource(R.drawable.standard_screen_bg),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop,
-        )
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.16f)))
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp)
-                .padding(top = 54.dp, bottom = 16.dp),
-        ) {
-            val featuredCardHeight = maxOf(170.dp, maxWidth * 0.55f)
-
-            Column(
-                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(
-                    text = appString(R.string.standard_home_heading),
-                    modifier = Modifier.padding(start = 8.dp, bottom = 2.dp),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color.White,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                for (pack in opponents.visiblePacks()) {
-                    val definition = pack.definition
-                    // Keep built-in artwork and copy, but never use these IDs to select the catalog.
-                    val (title, summary, background) = when (definition.id) {
-                        "animal" -> Triple(
-                            appString(R.string.standard_home_animals_title),
-                            appString(R.string.standard_home_animals_supporting),
-                            R.drawable.card_animals_bg,
-                        )
-                        "lione-boss" -> Triple(
-                            appString(R.string.standard_home_king_title),
-                            appString(R.string.standard_home_king_supporting),
-                            R.drawable.card_lion_bg,
-                        )
-                        else -> Triple(
-                            opponentText(definition.title),
-                            opponentText(definition.description),
-                            R.drawable.card_tips_bg,
-                        )
-                    }
-                    val isBuiltInFeature = definition.id == "animal" || definition.id == "lione-boss"
-                    val cardHeight = if (isBuiltInFeature || definition.home.style == OpponentHomeStyle.HERO) {
-                        featuredCardHeight
-                    } else {
-                        148.dp
-                    }
-                    StandardHomeFeatureCard(
-                        title = title,
-                        supportingText = summary,
-                        backgroundDrawableRes = background,
-                        heroImage = pack.image(definition.banner),
-                        onClick = { onPackSelected(definition.id) },
-                        modifier = Modifier.fillMaxWidth().height(cardHeight),
-                    )
-                }
-                StandardHomeTipsCard(
-                    title = appString(R.string.standard_winning_tips_title),
-                    supportingText = appString(R.string.standard_home_tips_supporting),
-                    onClick = onWinningTips,
-                    modifier = Modifier.fillMaxWidth().height(120.dp),
-                )
-            }
-        }
-    }
+    StandardPhotobook(opponents, onPackSelected, onWinningTips, initialPackId, loadRemoteCovers)
 }
-
-@Composable
-private fun StandardHomeFeatureCard(
-    title: String,
-    supportingText: String,
-    @DrawableRes backgroundDrawableRes: Int,
-    heroImage: java.io.File,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Card(
-        onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = standardHomeCardBorder(),
-        elevation = standardHomeCardElevation(),
-    ) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val cardMaxWidth = maxWidth
-            Image(
-                painter = painterResource(backgroundDrawableRes),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-            )
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            Color(0xE6001010),
-                            Color(0xB5001010),
-                            Color(0x52001010),
-                            Color(0x10001010),
-                        ),
-                    ),
-                ),
-            )
-            AsyncImage(
-                model = heroImage,
-                contentDescription = null,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .fillMaxWidth(0.64f)
-                    .height(maxHeight * 0.62f),
-                contentScale = ContentScale.Fit,
-            )
-            Column(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .fillMaxWidth(0.74f)
-                    .padding(start = 18.dp, top = 18.dp, end = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontSize = if (cardMaxWidth < 320.dp) 21.sp else if (cardMaxWidth < 370.dp) 24.sp else 27.sp,
-                        lineHeight = if (cardMaxWidth < 320.dp) 25.sp else 31.sp,
-                    ),
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Clip,
-                )
-                Text(
-                    text = supportingText,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 19.sp),
-                    color = Color.White.copy(alpha = 0.96f),
-                    maxLines = 3,
-                    overflow = TextOverflow.Clip,
-                )
-            }
-            StandardHomeArrow(Modifier.align(Alignment.TopEnd).padding(14.dp))
-        }
-    }
-}
-
-@Composable
-private fun StandardHomeTipsCard(
-    title: String,
-    supportingText: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Card(
-        onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = standardHomeCardBorder(),
-        elevation = standardHomeCardElevation(),
-    ) {
-        Box(Modifier.fillMaxSize()) {
-            Image(
-                painter = painterResource(R.drawable.card_tips_bg),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-            )
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.horizontalGradient(
-                        listOf(Color(0xE6001010), Color(0xA8001010), Color(0x30001010), Color(0x08001010)),
-                    ),
-                ),
-            )
-            Column(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .fillMaxWidth(0.74f)
-                    .padding(start = 18.dp, end = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Clip,
-                )
-                Text(
-                    text = supportingText,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.sp),
-                    color = Color.White.copy(alpha = 0.96f),
-                    maxLines = 2,
-                    overflow = TextOverflow.Clip,
-                )
-            }
-            StandardHomeArrow(Modifier.align(Alignment.CenterEnd).padding(14.dp))
-        }
-    }
-}
-
-@Composable
-private fun StandardHomeArrow(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .size(42.dp)
-            .background(Color(0xD9004B45), CircleShape)
-            .border(1.dp, Color.White.copy(alpha = 0.76f), CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = "›",
-            color = Color.White,
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Medium,
-        )
-    }
-}
-
-@Composable
-private fun standardHomeCardBorder(): BorderStroke = BorderStroke(
-    width = 1.dp,
-    color = Color(0xFFB7E7C9).copy(alpha = 0.9f),
-)
-
-@Composable
-private fun standardHomeCardElevation() = CardDefaults.cardElevation(
-    defaultElevation = 3.dp,
-    pressedElevation = 0.dp,
-)
 
 @Composable
 private fun StandardComingSoonScreen(
