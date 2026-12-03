@@ -523,8 +523,6 @@ internal fun StandardHomeScreen(
                 .padding(horizontal = 16.dp)
                 .padding(top = 54.dp, bottom = 16.dp),
         ) {
-            val animalPack = requireNotNull(opponents.pack("animal")) { "Animal opponent pack is required" }
-            val kingPack = requireNotNull(opponents.pack("lione-boss")) { "King opponent pack is required" }
             val featuredCardHeight = maxOf(170.dp, maxWidth * 0.55f)
 
             Column(
@@ -538,22 +536,41 @@ internal fun StandardHomeScreen(
                     color = Color.White,
                     fontWeight = FontWeight.SemiBold,
                 )
-                StandardHomeFeatureCard(
-                    title = appString(R.string.standard_home_animals_title),
-                    supportingText = appString(R.string.standard_home_animals_supporting),
-                    backgroundDrawableRes = R.drawable.card_animals_bg,
-                    heroImage = animalPack.image(animalPack.definition.banner),
-                    onClick = { onPackSelected(animalPack.definition.id) },
-                    modifier = Modifier.fillMaxWidth().height(featuredCardHeight),
-                )
-                StandardHomeFeatureCard(
-                    title = appString(R.string.standard_home_king_title),
-                    supportingText = appString(R.string.standard_home_king_supporting),
-                    backgroundDrawableRes = R.drawable.card_lion_bg,
-                    heroImage = kingPack.image(kingPack.definition.banner),
-                    onClick = { onPackSelected(kingPack.definition.id) },
-                    modifier = Modifier.fillMaxWidth().height(featuredCardHeight),
-                )
+                for (pack in opponents.visiblePacks()) {
+                    val definition = pack.definition
+                    // Keep built-in artwork and copy, but never use these IDs to select the catalog.
+                    val (title, summary, background) = when (definition.id) {
+                        "animal" -> Triple(
+                            appString(R.string.standard_home_animals_title),
+                            appString(R.string.standard_home_animals_supporting),
+                            R.drawable.card_animals_bg,
+                        )
+                        "lione-boss" -> Triple(
+                            appString(R.string.standard_home_king_title),
+                            appString(R.string.standard_home_king_supporting),
+                            R.drawable.card_lion_bg,
+                        )
+                        else -> Triple(
+                            opponentText(definition.title),
+                            opponentText(definition.description),
+                            R.drawable.card_tips_bg,
+                        )
+                    }
+                    val isBuiltInFeature = definition.id == "animal" || definition.id == "lione-boss"
+                    val cardHeight = if (isBuiltInFeature || definition.home.style == OpponentHomeStyle.HERO) {
+                        featuredCardHeight
+                    } else {
+                        148.dp
+                    }
+                    StandardHomeFeatureCard(
+                        title = title,
+                        supportingText = summary,
+                        backgroundDrawableRes = background,
+                        heroImage = pack.image(definition.banner),
+                        onClick = { onPackSelected(definition.id) },
+                        modifier = Modifier.fillMaxWidth().height(cardHeight),
+                    )
+                }
                 StandardHomeTipsCard(
                     title = appString(R.string.standard_winning_tips_title),
                     supportingText = appString(R.string.standard_home_tips_supporting),

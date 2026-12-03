@@ -38,11 +38,14 @@ class StandardModeUiContractTest {
     }
 
     @Test
-    fun standardHomeContainsOnlyTheTwoChallengesAndWinningTips() {
+    fun standardHomeRendersCatalogAndWinningTips() {
         val home = source.substringAfter("internal fun StandardHomeScreen(")
             .substringBefore("@Composable\nprivate fun StandardHomeFeatureCard")
-        assertTrue("opponents.pack(\"animal\")" in home)
-        assertTrue("opponents.pack(\"lione-boss\")" in home)
+        assertTrue("for (pack in opponents.visiblePacks())" in home)
+        assertFalse("opponents.pack(" in home)
+        assertTrue("opponentText(definition.title)" in home)
+        assertTrue("opponentText(definition.description)" in home)
+        assertTrue("onPackSelected(definition.id)" in home)
         assertTrue("R.string.standard_home_animals_title" in home)
         assertTrue("R.string.standard_home_king_title" in home)
         assertTrue("R.string.standard_winning_tips_title" in home)
@@ -65,8 +68,7 @@ class StandardModeUiContractTest {
         assertTrue("R.drawable.card_animals_bg" in home)
         assertTrue("R.drawable.card_lion_bg" in home)
         assertTrue("R.drawable.card_tips_bg" in tips)
-        assertTrue("animalPack.image(animalPack.definition.banner)" in home)
-        assertTrue("kingPack.image(kingPack.definition.banner)" in home)
+        assertTrue("pack.image(definition.banner)" in home)
         assertTrue("contentScale = ContentScale.Fit" in feature)
         assertTrue("Brush.horizontalGradient" in feature)
         assertTrue("StandardHomeArrow(" in feature)
