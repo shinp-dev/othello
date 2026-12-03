@@ -3,6 +3,7 @@ package com.example.othello
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -144,6 +145,7 @@ internal object OpponentPhotobookMedia {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun StandardPhotobook(
     opponents: OpponentPackSnapshot,
