@@ -2,6 +2,7 @@ package com.example.othello
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -43,6 +44,8 @@ import coil3.compose.AsyncImage
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -61,6 +64,13 @@ internal object OpponentPhotobookMedia {
     private const val maxImage = 2 * 1024 * 1024
     private val idPattern = Regex("[a-z0-9]+(?:-[a-z0-9]+)*")
     private val pathPattern = Regex("covers/[a-z0-9]+(?:-[a-z0-9]+)*-v[1-9][0-9]{0,5}\\.webp")
+    private data class Catalog(val covers: Map<String, String>, val expiresAt: Long)
+    @Volatile private var catalog: Catalog? = null
+    private val catalogLock = Mutex()
+    private val coverLock = Mutex()
+    private val coversInMemory = object : LruCache<String, Bitmap>(20 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
+    }
     private val client = OkHttpClient.Builder()
         .followRedirects(false).followSslRedirects(false)
         .callTimeout(7, TimeUnit.SECONDS).connectTimeout(3, TimeUnit.SECONDS)
@@ -86,25 +96,41 @@ internal object OpponentPhotobookMedia {
     }
 
     suspend fun index(): Map<String, String> = withContext(Dispatchers.IO) {
-        runCatching { download(root + "index.json", maxIndex)?.decodeToString()?.let(::parseIndex) }
-            .getOrNull().orEmpty()
+        catalogLock.withLock {
+            val now = android.os.SystemClock.elapsedRealtime()
+            catalog?.takeIf { now < it.expiresAt }?.let { return@withLock it.covers }
+            val next = runCatching {
+                download(root + "index.json", maxIndex)?.decodeToString()?.let(::parseIndex)
+            }.getOrNull().orEmpty()
+            val ttlMs = if (next.isEmpty()) 15_000L else 300_000L
+            catalog = Catalog(next, now + ttlMs)
+            next
+        }
     }
 
     suspend fun cover(url: String): Bitmap? = withContext(Dispatchers.IO) {
         if (!acceptsCover(url)) return@withContext null
-        runCatching {
-            val bytes = download(url, maxImage) ?: return@runCatching null
-            if (bytes.size < 12 || bytes.decodeToString(0, 4) != "RIFF" ||
-                bytes.decodeToString(8, 12) != "WEBP"
-            ) return@runCatching null
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-            if (bounds.outWidth !in 1..2400 || bounds.outHeight !in 1..3200 ||
-                bounds.outWidth.toLong() * bounds.outHeight > 5_000_000L
-            ) return@runCatching null
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-        }.getOrNull()
+        coverLock.withLock {
+            coversInMemory.get(url)?.let { return@withLock it }
+            val image = runCatching {
+                val bytes = download(url, maxImage) ?: return@runCatching null
+                if (bytes.size < 12 || bytes.decodeToString(0, 4) != "RIFF" ||
+                    bytes.decodeToString(8, 12) != "WEBP"
+                ) return@runCatching null
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                if (bounds.outWidth !in 1..2400 || bounds.outHeight !in 1..3200 ||
+                    bounds.outWidth.toLong() * bounds.outHeight > 5_000_000L
+                ) return@runCatching null
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            }.getOrNull()
+            if (image != null) coversInMemory.put(url, image)
+            image
+        }
     }
+
+    fun cachedFor(packId: String): Bitmap? =
+        catalog?.covers?.get(packId)?.let(coversInMemory::get)
 
     private fun download(url: String, max: Int): ByteArray? {
         client.newCall(Request.Builder().url(url).build()).execute().use { response ->
@@ -255,9 +281,19 @@ private fun PhotobookLeaf(pack: InstalledOpponentPack, number: Int, url: String?
 /** The local scene is ambient only; the original board and controls stay on top. */
 @Composable
 internal fun StandardPhotobookAtmosphere(pack: InstalledOpponentPack, foregroundAlpha: Float) {
+    val id = pack.definition.id
+    val photo by produceState(OpponentPhotobookMedia.cachedFor(id), id) {
+        value = OpponentPhotobookMedia.index()[id]?.let { OpponentPhotobookMedia.cover(it) }
+    }
+    val bitmap = photo
     Box(Modifier.fillMaxSize().background(BookNight)) {
-        AsyncImage(model = pack.image(pack.definition.banner), contentDescription = null,
-            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (bitmap == null) {
+            AsyncImage(model = pack.image(pack.definition.banner), contentDescription = null,
+                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else {
+            Image(remember(bitmap) { bitmap.asImageBitmap() }, null,
+                Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        }
         Box(Modifier.fillMaxSize().background(
             Brush.verticalGradient(listOf(BookNight.copy(alpha = foregroundAlpha),
                 BookNight.copy(alpha = (foregroundAlpha + 0.12f).coerceAtMost(1f)), BookNight)),
