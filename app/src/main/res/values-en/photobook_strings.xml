@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="standard_photobook_edition">Night collection</string>
+    <string name="standard_photobook_page">%1$d / %2$d</string>
+    <string name="standard_photobook_previous">Previous</string>
+    <string name="standard_photobook_next">Next</string>
+    <string name="standard_photobook_enter">Choose opponent</string>
+    <string name="standard_photobook_open">Open the %1$s photo</string>
+</resources>

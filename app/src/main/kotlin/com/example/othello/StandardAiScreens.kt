@@ -29,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import com.example.othello.analysis.api.StandardAiEngine
 import com.example.othello.analysis.api.StandardEvaluationAsset
@@ -359,7 +360,7 @@ private fun StandardAiMatchScreen(
 
     BackHandler(onBack = ::requestExit)
 
-    StandardAiSurface {
+    StandardAiSurface(scene = installedPack) {
         ChanrivaScreenHeader(
             title = opponentText(player.name),
             onBack = ::requestExit,
@@ -463,15 +464,26 @@ private fun LocalGameRecord.humanOutcome(): StandardAiHumanOutcome {
 }
 
 @Composable
-private fun StandardAiSurface(content: @Composable ColumnScope.() -> Unit) {
-    Surface(Modifier.fillMaxSize().statusBarsPadding()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(ChanrivaSpacing.page),
-            verticalArrangement = Arrangement.spacedBy(ChanrivaSpacing.section),
-            content = content,
-        )
+private fun StandardAiSurface(
+    scene: InstalledOpponentPack? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = if (scene == null) MaterialTheme.colorScheme.surface else Color(0xFF111616),
+        contentColor = if (scene == null) MaterialTheme.colorScheme.onSurface else Color(0xFFF1E9D6),
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            if (scene != null) StandardPhotobookAtmosphere(scene, foregroundAlpha = 0.91f)
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(ChanrivaSpacing.page),
+                verticalArrangement = Arrangement.spacedBy(ChanrivaSpacing.section),
+                content = content,
+            )
+        }
     }
 }

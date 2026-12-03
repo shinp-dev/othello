@@ -9,6 +9,13 @@ on:
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
       - 'gradle/**'
+  pull_request:
+    paths:
+      - '.github/workflows/standard-home-screenshots.yml'
+      - '.github/scripts/capture-standard-home.sh'
+      - 'app/src/main/kotlin/com/example/othello/StandardModeNavigation.kt'
+      - 'app/src/main/kotlin/com/example/othello/OpponentPack*.kt'
+      - 'app/src/androidTest/kotlin/com/example/othello/OpponentPackHomeUiTest.kt'
   workflow_dispatch:
 
 jobs:
