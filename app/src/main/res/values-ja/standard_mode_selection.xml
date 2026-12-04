@@ -5,7 +5,7 @@
     <string name="mode_selection_recommended">おすすめ</string>
     <string name="mode_selection_advanced_badge">上級者向け</string>
     <string name="mode_selection_standard_supporting">はじめての人・楽しく遊びたい人へ</string>
-    <string name="mode_selection_standard_features">どうぶつチャレンジ ・ ガチャ ・ 図鑑 ・ イベント</string>
+    <string name="mode_selection_standard_features">どうぶつ ・ ガチャ ・ 図鑑 ・ イベント</string>
     <string name="mode_selection_advanced_supporting">本格的に打ちたい・研究したい人へ</string>
     <string name="mode_selection_advanced_features">AI対局 ・ 解析 ・ 棋譜レビュー ・ 理論探求</string>
     <string name="mode_selection_switch_note">モードはあとからいつでも切り替えられます。</string>

@@ -65,9 +65,12 @@ internal object OpponentPhotobookMedia {
     private const val maxImage = 2 * 1024 * 1024
     private val idPattern = Regex("[a-z0-9]+(?:-[a-z0-9]+)*")
     private val pathPattern = Regex("covers/[a-z0-9]+(?:-[a-z0-9]+)*-v[1-9][0-9]{0,5}\\.webp")
-    private data class Catalog(val covers: Map<String, String>, val expiresAt: Long)
-    @Volatile private var catalog: Catalog? = null
+    private val animalPathPattern = Regex("animals/([a-z0-9]+(?:-[a-z0-9]+)*)-v[1-9][0-9]{0,5}\\.webp")
+    private data class Catalog<T>(val entries: Map<String, T>, val expiresAt: Long)
+    @Volatile private var catalog: Catalog<String>? = null
+    @Volatile private var animalCatalog: Catalog<List<String>>? = null
     private val catalogLock = Mutex()
+    private val animalCatalogLock = Mutex()
     private val coverLock = Mutex()
     private val coversInMemory = object : LruCache<String, Bitmap>(20 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
@@ -96,10 +99,53 @@ internal object OpponentPhotobookMedia {
         }.getOrDefault(emptyMap())
     }
 
+    private fun acceptsAnimalPhoto(url: String): Boolean =
+        url.length <= 240 && url.startsWith(root) && animalPathPattern.matches(url.removePrefix(root))
+
+    private fun animalPhotoOwner(url: String): String? {
+        val path = url.removePrefix(root).removePrefix("animals/")
+        return LegacyAnimalPlayerIds.sortedByDescending(String::length).firstOrNull { path.startsWith("$it-") }
+    }
+
+    fun parseAnimalIndex(json: String): Map<String, List<String>> {
+        if (json.toByteArray(Charsets.UTF_8).size > maxIndex) return emptyMap()
+        return runCatching {
+            val doc = JSONObject(json)
+            if (doc.opt("schemaVersion") != 1) return emptyMap()
+            val players = doc.optJSONObject("players") ?: return emptyMap()
+            if (players.length() > 32) return emptyMap()
+            buildMap {
+                players.keys().forEach { id ->
+                    if (id !in LegacyAnimalPlayerIds) return@forEach
+                    val photos = players.optJSONArray(id) ?: return@forEach
+                    if (photos.length() > 8) return@forEach
+                    val accepted = (0 until photos.length()).mapNotNull { slot ->
+                        (photos.opt(slot) as? String)?.takeIf {
+                            acceptsAnimalPhoto(it) && animalPhotoOwner(it) == id
+                        }
+                    }.distinct()
+                    if (accepted.isNotEmpty()) put(id, accepted)
+                }
+            }
+        }.getOrDefault(emptyMap())
+    }
+
+    suspend fun animalIndex(): Map<String, List<String>> = withContext(Dispatchers.IO) {
+        animalCatalogLock.withLock {
+            val now = android.os.SystemClock.elapsedRealtime()
+            animalCatalog?.takeIf { now < it.expiresAt }?.let { return@withLock it.entries }
+            val next = runCatching {
+                download(root + "animals.json", maxIndex)?.decodeToString()?.let(::parseAnimalIndex)
+            }.getOrNull().orEmpty()
+            animalCatalog = Catalog(next, now + if (next.isEmpty()) 15_000L else 300_000L)
+            next
+        }
+    }
+
     suspend fun index(): Map<String, String> = withContext(Dispatchers.IO) {
         catalogLock.withLock {
             val now = android.os.SystemClock.elapsedRealtime()
-            catalog?.takeIf { now < it.expiresAt }?.let { return@withLock it.covers }
+            catalog?.takeIf { now < it.expiresAt }?.let { return@withLock it.entries }
             val next = runCatching {
                 download(root + "index.json", maxIndex)?.decodeToString()?.let(::parseIndex)
             }.getOrNull().orEmpty()
@@ -110,7 +156,7 @@ internal object OpponentPhotobookMedia {
     }
 
     suspend fun cover(url: String): Bitmap? = withContext(Dispatchers.IO) {
-        if (!acceptsCover(url)) return@withContext null
+        if (!acceptsCover(url) && !acceptsAnimalPhoto(url)) return@withContext null
         coverLock.withLock {
             coversInMemory.get(url)?.let { return@withLock it }
             val image = runCatching {
@@ -131,7 +177,7 @@ internal object OpponentPhotobookMedia {
     }
 
     fun cachedFor(packId: String): Bitmap? =
-        catalog?.covers?.get(packId)?.let(coversInMemory::get)
+        catalog?.entries?.get(packId)?.let(coversInMemory::get)
 
     private fun download(url: String, max: Int): ByteArray? {
         client.newCall(Request.Builder().url(url).build()).execute().use { response ->

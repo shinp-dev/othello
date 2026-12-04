@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -31,6 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import com.example.othello.analysis.api.StandardAiEngine
 import com.example.othello.analysis.api.StandardEvaluationAsset
 import com.example.othello.analysis.api.StandardEvaluationPreparationPhase
@@ -189,7 +192,14 @@ internal fun StandardAiPlayerSelectionContent(
     onPlayerSelected: (Player) -> Unit,
     onStart: () -> Unit,
     onBack: () -> Unit,
+    loadRemotePhotos: Boolean = true,
 ) {
+    if (installedPack.definition.id == "animal") {
+        StandardAnimalGallery(
+            installedPack, progress, selectedPlayer, onPlayerSelected, onStart, onBack, loadRemotePhotos,
+        )
+        return
+    }
     StandardOpponentSelectionScreen(
         installedPack = installedPack,
         progress = progress,
@@ -366,9 +376,32 @@ private fun StandardAiMatchScreen(
             onBack = ::requestExit,
             backLabel = appString(R.string.back),
         )
-        ScoreHeader(viewState.game)
-        StandardBoardEffectHost(presentationState) {
-            StandardPassAwareBoard(viewState, controller)
+        if (pack.id == "animal") {
+            // Leave the 8×8 board full width; the companion has its own clipped lane
+            // immediately above the board's right corner.
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    Box(Modifier.weight(1f)) { ScoreHeader(viewState.game) }
+                    StandardAnimalCompanion(
+                        pack = installedPack, player = player,
+                        active = !showIntro && !confirmExit && !confirmResign && viewState.completedRecord == null,
+                    )
+                }
+                Box(Modifier.fillMaxWidth().testTag("standard-animal-board")) {
+                    StandardBoardEffectHost(presentationState) {
+                        StandardPassAwareBoard(viewState, controller)
+                    }
+                }
+            }
+        } else {
+            ScoreHeader(viewState.game)
+            StandardBoardEffectHost(presentationState) {
+                StandardPassAwareBoard(viewState, controller)
+            }
         }
         Text(
             localMatchStatusText(viewState.message),
