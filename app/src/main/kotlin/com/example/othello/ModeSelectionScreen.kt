@@ -1,192 +1,180 @@
 package com.example.othello
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.os.Build
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.geometry.Offset
+import androidx.core.view.WindowCompat
 import com.example.othello.designsystem.OthelloTheme
-import kotlin.math.min
 
-private val StageDark = Color(0xFF0C1930)
-private val Ink = Color(0xFF1A2838)
-private val SoftWhite = Color(0xFFFFF8E9)
-private val TitleShadow = Shadow(Color.White.copy(alpha = 0.85f), Offset(0f, 1f), 5f)
-private val DeepShadow = Shadow(Color(0xFF082548), Offset(1f, 2f), 5f)
+private val ChapterPaper = Color(0xFFF7F3EA)
+private val ChapterInk = Color(0xFF231E19)
+private val ChapterRule = Color(0xFFB3A99B)
 
 @Composable
 internal fun ModeSelectionScreen(
     onSelect: (AppMode) -> Unit,
     onPeopleAndEnjoy: () -> Unit,
 ) {
-    // Fit the whole 390 x 844 design in the available area, including both touch regions
-    // and artwork. No child image or individual choice is independently scaled or cropped.
+    ChapterSystemBarContrast()
     BoxWithConstraints(
-        Modifier.fillMaxSize().background(StageDark).statusBarsPadding().navigationBarsPadding(),
-        contentAlignment = Alignment.Center,
+        Modifier.fillMaxSize().background(ChapterPaper).windowInsetsPadding(WindowInsets.safeDrawing),
+        contentAlignment = Alignment.TopCenter,
     ) {
-        val scale = min(maxWidth.value / 390f, maxHeight.value / 844f)
-        Layout(
-            content = {
-                Box(Modifier.size(390.dp, 844.dp)) {
-                    Image(
-                        painter = painterResource(R.drawable.enjoy_background),
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.FillBounds,
-                    )
-                    EnjoymentChoice(
-                        image = R.drawable.enjoy_casual,
-                        title = appString(R.string.enjoy_casually),
-                        detail = appString(R.string.enjoy_casually_detail),
-                        accessibilityLabel = appString(R.string.enjoy_casually_accessibility),
-                        x = 90, y = 58, width = 300, height = 240,
-                        actionX = 35, actionY = 78,
-                        actionWidth = 247, actionHeight = 132,
-                        titleColor = Ink, detailColor = Ink, dark = false,
-                        onClick = { onSelect(AppMode.STANDARD) },
-                    )
-                    EnjoymentChoice(
-                        image = R.drawable.enjoy_together_art,
-                        title = appString(R.string.enjoy_together),
-                        detail = appString(R.string.enjoy_together_detail),
-                        accessibilityLabel = appString(R.string.enjoy_together_accessibility),
-                        x = 112, y = 301, width = 278, height = 223,
-                        actionX = 49, actionY = 49,
-                        actionWidth = 219, actionHeight = 138,
-                        titleColor = Ink, detailColor = Ink, dark = false,
-                        onClick = onPeopleAndEnjoy,
-                    )
-                    EnjoymentChoice(
-                        image = R.drawable.enjoy_deep,
-                        title = appString(R.string.enjoy_deeply),
-                        detail = appString(R.string.enjoy_deeply_detail),
-                        accessibilityLabel = appString(R.string.enjoy_deeply_accessibility),
-                        x = 115, y = 525, width = 275, height = 220,
-                        actionX = 42, actionY = 38,
-                        actionWidth = 226, actionHeight = 141,
-                        titleColor = Color.White, detailColor = SoftWhite, dark = true,
-                        onClick = { onSelect(AppMode.ADVANCED) },
-                    )
-                    Image(
-                        painter = painterResource(R.drawable.enjoy_guide),
-                        contentDescription = null,
-                        modifier = Modifier.offset(x = (-13).dp, y = 278.dp).size(190.dp, 253.dp),
-                        contentScale = ContentScale.Fit,
-                    )
-                }
-            },
-            modifier = Modifier.size(390.dp * scale, 844.dp * scale),
-        ) { measurables, constraints ->
-            val stage = measurables.single().measure(
-                androidx.compose.ui.unit.Constraints.fixed(390.dp.roundToPx(), 844.dp.roundToPx())
+        // Share the page between three equal photographs. Leave room for the masthead,
+        // captions and rules; small windows and large system fonts can scroll instead
+        // of shrinking the touch targets or clipping a chapter.
+        val photoHeight = ((maxHeight - 280.dp) / 3f).coerceIn(90.dp, 174.dp)
+        Column(
+            Modifier.widthIn(max = 560.dp).fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(start = 18.dp, top = 14.dp, end = 18.dp, bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = appString(R.string.app_name),
+                modifier = Modifier.padding(vertical = 5.dp).semantics { heading() },
+                color = ChapterInk,
+                style = MaterialTheme.typography.headlineMedium,
+                fontFamily = FontFamily.Serif,
+                fontWeight = FontWeight.SemiBold,
             )
-            layout(constraints.maxWidth, constraints.maxHeight) {
-                stage.placeWithLayer(0, 0) {
-                    scaleX = scale
-                    scaleY = scale
-                    transformOrigin = TransformOrigin(0f, 0f)
-                }
-            }
+            HorizontalDivider(color = ChapterRule)
+            ChapterEntry(
+                image = R.drawable.home_chapter_casual,
+                title = appString(R.string.enjoy_casually),
+                accessibilityLabel = appString(R.string.enjoy_casually_accessibility),
+                photoHeight = photoHeight,
+                tag = "home-chapter-casual",
+                onClick = { onSelect(AppMode.STANDARD) },
+            )
+            ChapterEntry(
+                image = R.drawable.home_chapter_people,
+                title = appString(R.string.enjoy_together),
+                accessibilityLabel = appString(R.string.enjoy_together_accessibility),
+                photoHeight = photoHeight,
+                tag = "home-chapter-people",
+                onClick = onPeopleAndEnjoy,
+            )
+            ChapterEntry(
+                image = R.drawable.home_chapter_deep,
+                title = appString(R.string.enjoy_deeply),
+                accessibilityLabel = appString(R.string.enjoy_deeply_accessibility),
+                photoHeight = photoHeight,
+                tag = "home-chapter-deep",
+                onClick = { onSelect(AppMode.ADVANCED) },
+            )
         }
     }
 }
 
 @Composable
-private fun EnjoymentChoice(
-    image: Int,
+private fun ChapterSystemBarContrast() {
+    val view = LocalView.current
+    if (view.isInEditMode || Build.VERSION.SDK_INT < 35) return
+    // Android 15+ draws the status and gesture bars over the page. The rest of
+    // the app uses a dark background, so restore the previous contrast on exit.
+    val window = view.context.findChapterActivity()?.window ?: return
+    DisposableEffect(window, view) {
+        val controller = WindowCompat.getInsetsController(window, view)
+        val statusWasLight = controller.isAppearanceLightStatusBars
+        val navigationWasLight = controller.isAppearanceLightNavigationBars
+        controller.isAppearanceLightStatusBars = true
+        controller.isAppearanceLightNavigationBars = true
+        onDispose {
+            controller.isAppearanceLightStatusBars = statusWasLight
+            controller.isAppearanceLightNavigationBars = navigationWasLight
+        }
+    }
+}
+
+private tailrec fun Context.findChapterActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findChapterActivity()
+    else -> null
+}
+
+@Composable
+private fun ChapterEntry(
+    @DrawableRes image: Int,
     title: String,
-    detail: String,
     accessibilityLabel: String,
-    x: Int,
-    y: Int,
-    width: Int,
-    height: Int,
-    actionX: Int,
-    actionY: Int,
-    actionWidth: Int,
-    actionHeight: Int,
-    titleColor: Color,
-    detailColor: Color,
-    dark: Boolean,
+    photoHeight: Dp,
+    tag: String,
     onClick: () -> Unit,
 ) {
-    Box(Modifier.offset(x.dp, y.dp).size(width.dp, height.dp)) {
+    Column(
+        Modifier.fillMaxWidth().testTag(tag)
+            .semantics(mergeDescendants = true) { contentDescription = accessibilityLabel }
+            .clickable(role = Role.Button, onClickLabel = title, onClick = onClick),
+    ) {
         Image(
             painter = painterResource(image),
             contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Fit,
+            modifier = Modifier.fillMaxWidth().height(photoHeight).clipToBounds().testTag("${tag}-photo"),
+            contentScale = ContentScale.Crop,
         )
-        Box(
-            Modifier.offset(actionX.dp, actionY.dp)
-                .size(actionWidth.dp, actionHeight.dp)
-                .semantics(mergeDescendants = true) {
-                    contentDescription = accessibilityLabel
-                }
-                .clickable(role = Role.Button, onClickLabel = title, onClick = onClick),
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 4.dp, end = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.offset(x = 8.dp, y = 5.dp).width((actionWidth - 50).dp)) {
-                Text(
-                    text = title,
-                    color = titleColor,
-                    fontSize = 29.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.sp,
-                    style = TextStyle(shadow = if (dark) DeepShadow else TitleShadow),
-                    maxLines = 1,
-                )
-                Text(
-                    text = detail,
-                    color = detailColor,
-                    modifier = Modifier.offset(y = 9.dp),
-                    fontSize = 13.sp,
-                    lineHeight = 19.sp,
-                    fontWeight = FontWeight.Bold,
-                    style = TextStyle(shadow = if (dark) DeepShadow else TitleShadow),
-                    maxLines = 2,
-                    overflow = TextOverflow.Clip,
-                )
-            }
-            Box(
-                Modifier.align(Alignment.TopEnd).offset(y = 5.dp)
-                    .size(38.dp)
-                    .shadow(3.dp, CircleShape)
-                    .background(if (dark) Color(0xFF163863) else Color(0xFF153C3A), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("›", color = Color.White, fontSize = 33.sp, lineHeight = 37.sp)
-            }
+            Text(
+                text = title,
+                modifier = Modifier.weight(1f).padding(vertical = 6.dp),
+                color = ChapterInk,
+                style = MaterialTheme.typography.titleLarge,
+                fontFamily = FontFamily.Serif,
+                fontWeight = FontWeight.SemiBold,
+            )
+            // The entry label already describes the action; the small arrow is decorative.
+            Image(
+                painter = painterResource(R.drawable.home_chapter_chevron),
+                contentDescription = null,
+            )
         }
+        HorizontalDivider(color = ChapterRule)
     }
 }
 
