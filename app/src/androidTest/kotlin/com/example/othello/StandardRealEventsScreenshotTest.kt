@@ -4,12 +4,14 @@ import android.content.ContentValues
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.Environment
-import android.os.SystemClock
 import android.provider.MediaStore
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.othello.designsystem.OthelloTheme
@@ -100,17 +102,9 @@ class StandardRealEventsScreenshotTest {
     )
 
     private fun awaitVisibleRealEventsScreen(): Bitmap {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val deadline = SystemClock.uptimeMillis() + 12_000L
-        do {
-            composeRule.waitForIdle()
-            val frame = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
-            val backgroundPixel = frame.getPixel(5, frame.height / 2)
-            if (backgroundPixel == android.graphics.Color.rgb(247, 243, 234)) return frame
-            frame.recycle()
-            Thread.sleep(250)
-        } while (SystemClock.uptimeMillis() < deadline)
-        throw AssertionError("StandardRealEventScreen did not render its paper background before capture")
+        val frame = composeRule.onRoot().captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
+        assertEquals("People Book paper background", android.graphics.Color.rgb(247, 243, 234), frame.getPixel(5, frame.height / 2))
+        return frame
     }
 
     private fun saveScreenshot(context: android.content.Context, bitmap: Bitmap, name: String) {

@@ -3,16 +3,18 @@ package com.example.othello
 import android.content.ContentValues
 import android.graphics.Bitmap
 import android.os.Environment
-import android.os.SystemClock
 import android.provider.MediaStore
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
@@ -62,17 +64,9 @@ class PeopleSocialScreenScreenshotTest {
     }
 
     private fun awaitVisibleSocialScreen(): Bitmap {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val deadline = SystemClock.uptimeMillis() + 12_000L
-        do {
-            composeRule.waitForIdle()
-            val frame = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
-            val pixel = frame.getPixel(5, frame.height / 2)
-            if (pixel == android.graphics.Color.rgb(247, 243, 234)) return frame
-            frame.recycle()
-            Thread.sleep(250)
-        } while (SystemClock.uptimeMillis() < deadline)
-        throw AssertionError("PeopleSocialScreen paper background was not visible before capture")
+        val frame = composeRule.onRoot().captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
+        assertEquals("People Book paper background", android.graphics.Color.rgb(247, 243, 234), frame.getPixel(5, frame.height / 2))
+        return frame
     }
 
     private fun saveScreenshot(context: android.content.Context, bitmap: Bitmap, name: String) {
