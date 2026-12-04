@@ -12,11 +12,16 @@
     <string name="standard_winning_tips_previous">Previous</string>
     <string name="standard_winning_tips_next">Next</string>
 
+    <string name="standard_winning_tips_compare_many">Take more discs</string>
+    <string name="standard_winning_tips_compare_few">Take fewer discs</string>
+    <string name="standard_winning_tips_compare_result">Discs flipped: %1$d · Opponent moves: %2$d</string>
+    <string name="standard_winning_tips_compare_legend">The square frames your move. Rings mark the opponent’s legal moves.</string>
+
     <string name="standard_winning_tip_take_less_title">Take fewer discs early</string>
     <string name="standard_winning_tip_take_less_lead">Early in the game, choose moves that flip fewer discs.</string>
     <string name="standard_winning_tip_take_less_body">Flipping many discs early exposes more of your discs and gives the opponent more choices. Keep your discs compact and flip as little as you can.</string>
     <string name="standard_winning_tip_take_less_takeaway">Do not pick the move that flips the most. Look for a smaller flip.</string>
-    <string name="standard_winning_tip_take_less_caption">Outlined: 1 disc. ×: 4 discs.\nEarly on, choose the smaller flip.</string>
+    <string name="standard_winning_tip_take_less_caption">Ring: 1 disc. ×: 4 discs.\nPick a move to compare where the opponent can play next.</string>
 
     <string name="standard_winning_tip_mobility_title">Reduce your opponent’s choices</string>
     <string name="standard_winning_tip_mobility_lead">A strong move reduces the opponent’s options.</string>

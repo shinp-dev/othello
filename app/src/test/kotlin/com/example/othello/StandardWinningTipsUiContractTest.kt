@@ -13,7 +13,7 @@ class StandardWinningTipsUiContractTest {
 
     @Test
     fun indexKeepsExpertTipsUnlockedAndGroupsEachTier() {
-        val index = route.substringAfter("private fun StandardWinningTipsIndexScreen(").substringBefore("private fun StandardTipTierBadge")
+        val index = route.substringAfter("private fun StandardWinningTipsIndexScreen(").substringBefore("private fun WinningTipsMiniBoard")
         assertTrue("StandardWinningTipTier.entries.forEach" in index)
         assertTrue("R.string.standard_winning_tips_expert_supporting" in index)
         assertTrue("if (tier == StandardWinningTipTier.EXPERT)" in index)
@@ -22,23 +22,23 @@ class StandardWinningTipsUiContractTest {
     }
 
     @Test
-    fun indexUsesTheSharedFantasyBannersAndKeepsDetailTierBadge() {
+    fun indexUsesCreamPaperAndMiniBoardsWithoutFantasyFrames() {
         assertTrue("StandardTipTierSectionHeader(tier)" in route)
-        assertTrue("R.drawable.standard_winning_tips_tier_banner" in route)
-        assertTrue("R.drawable.standard_winning_tips_card_frame" in route)
-        assertTrue("color = TipsIvory" in route)
-        assertTrue("color = MaterialTheme.colorScheme.onPrimaryContainer" in route)
-        assertFalse("MaterialTheme.colorScheme.tertiaryContainer" in route)
-        assertFalse("MaterialTheme.colorScheme.secondaryContainer" in route)
+        assertTrue("0xFFF1E9D6" in route)
+        assertTrue("WinningTipsMiniBoard(board" in route)
+        assertTrue("background(TipsPaper)" in route)
+        assertFalse("R.drawable.standard_winning_tips_tier_banner" in route)
+        assertFalse("R.drawable.standard_winning_tips_card_frame" in route)
+        assertTrue("appString(tip.tier.titleRes)" in detail)
     }
 
     @Test
     fun everyTierTitleIsAnExplicitHeading() {
         val header = route.substringAfter("private fun StandardTipTierSectionHeader(")
-            .substringBefore("private fun StandardTipTierBadge")
+            .substringBefore("private fun WinningTipsMiniBoard")
 
         assertTrue(".semantics { heading() }" in header)
-        assertTrue("style = MaterialTheme.typography.titleLarge" in header)
+        assertTrue("appString(tier.titleRes)" in header)
         assertTrue("standard_winning_tips_expert_supporting" in header)
     }
 
@@ -49,7 +49,7 @@ class StandardWinningTipsUiContractTest {
         assertTrue("standard_winning_tips_takeaway_label" in detail)
         assertTrue("standard_winning_tips_previous" in detail)
         assertTrue("standard_winning_tips_next" in detail)
-        assertTrue("winning_tip_detail_bg" in detail)
+        assertTrue("background(TipsPaper)" in detail)
     }
 
     @Test

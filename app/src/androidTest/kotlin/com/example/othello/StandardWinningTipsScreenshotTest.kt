@@ -10,6 +10,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -50,6 +53,7 @@ class StandardWinningTipsScreenshotTest {
         }
 
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("winning-tips-paper-index").assertIsDisplayed()
         composeRule.onNodeWithText(localizedContext.getString(R.string.standard_winning_tips_title))
             .assertIsDisplayed()
         composeRule.onNodeWithText(localizedContext.getString(R.string.standard_winning_tips_intro))
@@ -88,11 +92,20 @@ class StandardWinningTipsScreenshotTest {
         composeRule.onNodeWithText(localizedContext.getString(R.string.standard_winning_tips_progress, 1, standardWinningTips.size))
             .assertIsDisplayed()
         composeRule.onNodeWithText(firstTip).assertIsDisplayed()
-        composeRule.onNodeWithText(localizedContext.getString(R.string.standard_winning_tip_take_less_caption).substringBefore('\n'))
+        composeRule.onNodeWithText(localizedContext.getString(R.string.standard_winning_tip_take_less_caption))
             .assertIsDisplayed()
         composeRule.onNodeWithText(localizedContext.getString(R.string.standard_winning_tips_takeaway_label))
             .assertIsDisplayed()
         composeRule.onNodeWithTag("fantasy-board").assertIsDisplayed()
+        composeRule.onNodeWithTag("winning-tips-paper-detail").assertIsDisplayed()
+        composeRule.onNodeWithTag("winning-tips-compare-many").performClick().assertIsSelected()
+        composeRule.onNodeWithText(localizedContext.getString(R.string.standard_winning_tips_compare_result, 4, 6))
+            .assertIsDisplayed()
+        composeRule.onAllNodesWithContentDescription("Highlighted square").assertCountEquals(6)
+        composeRule.onNodeWithTag("winning-tips-compare-few").performClick().assertIsSelected()
+        composeRule.onNodeWithText(localizedContext.getString(R.string.standard_winning_tips_compare_result, 1, 3))
+            .assertIsDisplayed()
+        composeRule.onAllNodesWithContentDescription("Highlighted square").assertCountEquals(3)
         saveScreenshot("standard-winning-tip-detail-${width}dp.png")
 
         composeRule.onNodeWithContentDescription(localizedContext.getString(R.string.standard_winning_tips_next)).performClick()
@@ -139,8 +152,9 @@ class StandardWinningTipsScreenshotTest {
             val red = android.graphics.Color.red(backgroundPixel)
             val green = android.graphics.Color.green(backgroundPixel)
             val blue = android.graphics.Color.blue(backgroundPixel)
-            val channelSpread = maxOf(red, green, blue) - minOf(red, green, blue)
-            if (channelSpread > 10 && (red + green + blue) / 3 < 220) return frame
+            val paperMatches = kotlin.math.abs(red - 241) <= 3 &&
+                kotlin.math.abs(green - 233) <= 3 && kotlin.math.abs(blue - 214) <= 3
+            if (paperMatches) return frame
             frame.recycle()
             Thread.sleep(250)
         } while (SystemClock.uptimeMillis() < deadline)

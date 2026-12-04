@@ -31,9 +31,31 @@ internal data class StandardWinningTip(
 
 private fun moves(value: String): List<String> = value.split(" ")
 
+internal const val TakeLessWinningTipId = "take-less-early"
+
+internal enum class TakeLessTipMove(val notation: String) {
+    MANY("a3"),
+    FEW("c4"),
+}
+
+internal data class TakeLessTipResult(
+    val move: TakeLessTipMove,
+    val state: GameState,
+    val flipped: List<Position>,
+)
+
+internal fun takeLessTipComparison(moves: List<String>): Map<TakeLessTipMove, TakeLessTipResult> {
+    val startingState = standardTipStateFor(moves)
+    return TakeLessTipMove.entries.associateWith { move ->
+        val result = startingState.play(standardTipPosition(move.notation)) as? MoveOutcome.Played
+            ?: error("Illegal comparison move: " + move.notation)
+        TakeLessTipResult(move, result.state, result.flipped)
+    }
+}
+
 internal val standardWinningTips: List<StandardWinningTip> = listOf(
     StandardWinningTip(
-        id = "take-less-early",
+        id = TakeLessWinningTipId,
         tier = StandardWinningTipTier.BASIC,
         titleRes = R.string.standard_winning_tip_take_less_title,
         leadRes = R.string.standard_winning_tip_take_less_lead,
@@ -42,8 +64,8 @@ internal val standardWinningTips: List<StandardWinningTip> = listOf(
         boardCaptionRes = R.string.standard_winning_tip_take_less_caption,
         boardExample = StandardTipBoardExample(
             moves = moves("d3 c3 b3 e3 f3 c5 f6 g2 b5"),
-            focusSquares = setOf("c2"),
-            warningSquares = setOf("a3"),
+            focusSquares = setOf(TakeLessTipMove.FEW.notation),
+            warningSquares = setOf(TakeLessTipMove.MANY.notation),
         ),
     ),
     StandardWinningTip(

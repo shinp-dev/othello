@@ -12,11 +12,16 @@
     <string name="standard_winning_tips_previous">前へ</string>
     <string name="standard_winning_tips_next">次へ</string>
 
+    <string name="standard_winning_tips_compare_many">たくさん取る手</string>
+    <string name="standard_winning_tips_compare_few">少なく取る手</string>
+    <string name="standard_winning_tips_compare_result">%1$d枚返す・相手の打てる場所 %2$dか所</string>
+    <string name="standard_winning_tips_compare_legend">枠は今打った手。○は相手が次に打てる場所です。</string>
+
     <string name="standard_winning_tip_take_less_title">序盤は石を取りすぎない</string>
     <string name="standard_winning_tip_take_less_lead">序盤は、石を少なく取る手を選びましょう。</string>
     <string name="standard_winning_tip_take_less_body">序盤にたくさん返すと、自分の石のまわりを相手に使われ、相手の選択肢が増えます。少なく返して、自分の石を内側にまとめるのが基本です。</string>
     <string name="standard_winning_tip_take_less_takeaway">一番たくさん取れる手は選ばない。少なく返す手を探す。</string>
-    <string name="standard_winning_tip_take_less_caption">枠の手は1枚返し。×の手は4枚返し。\n序盤は、枠のように少なく返す手を選びます。</string>
+    <string name="standard_winning_tip_take_less_caption">○は1枚返す手、×は4枚返す手です。\n手を選んで、相手が次に置ける場所を比べましょう。</string>
 
     <string name="standard_winning_tip_mobility_title">相手が置ける場所を減らそう</string>
     <string name="standard_winning_tip_mobility_lead">強い手は、相手が置ける場所を減らす手です。</string>

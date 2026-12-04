@@ -29,12 +29,20 @@ class StandardWinningTipsTest {
     @Test
     fun takeLessExampleReallyComparesOneFlipWithFourFlips() {
         val tip = standardWinningTips.single { it.id == "take-less-early" }
-        val state = standardTipStateFor(tip.boardExample.moves)
-        val quiet = state.play(standardTipPosition("c2")) as MoveOutcome.Played
-        val greedy = state.play(standardTipPosition("a3")) as MoveOutcome.Played
+        val startingState = standardTipStateFor(tip.boardExample.moves)
+        val options = takeLessTipComparison(tip.boardExample.moves)
+        val quiet = options.getValue(TakeLessTipMove.FEW)
+        val greedy = options.getValue(TakeLessTipMove.MANY)
 
         assertEquals(1, quiet.flipped.size)
         assertEquals(4, greedy.flipped.size)
+        listOf(quiet, greedy).forEach { result ->
+            assertEquals(startingState.ply + 1, result.state.ply)
+            assertEquals(startingState.currentPlayer.opponent(), result.state.currentPlayer)
+            assertTrue(standardTipPosition(result.move.notation) in startingState.legalMoves)
+        }
+        assertEquals(setOf("h1", "g3", "f5").map(::standardTipPosition).toSet(), quiet.state.legalMoves)
+        assertEquals(setOf("h1", "b2", "d2", "e2", "f2", "f4").map(::standardTipPosition).toSet(), greedy.state.legalMoves)
     }
 
     @Test
