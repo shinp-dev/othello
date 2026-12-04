@@ -35,8 +35,8 @@ internal fun StandardBootstrapRoute(
     val application = LocalContext.current.applicationContext as OthelloApplication
     // Retained across feature navigation, discarded when leaving Standard. Not saveable:
     // restored screens must acquire a fresh snapshot before they can consume local assets.
-    val bootstrap = remember(application, userId, bootstrapOverride) {
-        bootstrapOverride ?: StandardBootstrapController(
+    val bootstrap = bootstrapOverride ?: remember(application, userId) {
+        StandardBootstrapController(
             prepareContent = { application.standardContent.prepareForEntry() },
             aiPreparation = application.standardAiPreparation,
             prepareOpponents = { application.opponentPacks.prepareForEntry() },
