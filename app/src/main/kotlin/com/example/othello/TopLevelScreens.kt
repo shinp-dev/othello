@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import com.example.othello.designsystem.ChanrivaNavigationRow
 import com.example.othello.designsystem.ChanrivaScreenHeader
 import com.example.othello.designsystem.ChanrivaSpacing
-import com.example.othello.research.RESEARCH_PUBLICATION_PRIVACY_COPY
 
 @Composable
 internal fun StudyScreen(
