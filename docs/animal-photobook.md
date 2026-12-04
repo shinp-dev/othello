@@ -24,3 +24,5 @@ The optional independently versioned CMS manifest is `opponents/photobook/animal
 ```
 
 A player may list up to eight ordered, unique photos. Use a versioned file name starting with the exact opponent ID. The app rejects off-origin, unversioned, cross-opponent, oversized, and non-WebP assets. Missing manifests and download failures keep the matching local photos visible. Locked opponents retain their existing unlock prerequisites.
+
+The starter gallery includes three generated photographs for each of the eight existing animals: a portrait, play at the board, and the evening scene. The home chapter photos and the seated transparent companion art were generated for this app. The photographs are fictional, not documentary records.
