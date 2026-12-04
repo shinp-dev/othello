@@ -339,7 +339,9 @@ internal fun AuthenticatedModeRoute(
             onEvents = {
                 if (!profileOperationBusy) destination = AuthenticatedModeDestination.STANDARD_REAL_EVENT
             },
-            onCommunity = { enterPeopleDestination(AuthenticatedModeDestination.PEOPLE_SOCIAL) },
+            onCommunity = {
+                if (!profileOperationBusy) destination = AuthenticatedModeDestination.PEOPLE_SOCIAL
+            },
         )
         AuthenticatedModeDestination.PEOPLE_NAME_SELECTION -> ChanrivaNameSelectionScreen(
             candidates = nameCandidates,
