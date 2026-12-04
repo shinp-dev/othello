@@ -8,6 +8,7 @@ import org.junit.Test
 class AiMatchArchitectureContractTest {
     private val aiController = File("src/main/kotlin/com/example/othello/LocalAiTurnController.kt").readText()
     private val mainActivity = File("src/main/kotlin/com/example/othello/MainActivity.kt").readText()
+    private val peopleRoom = File("src/main/kotlin/com/example/othello/PeoplePlayRoomScreen.kt").readText()
     private val reviewScreens = File("src/main/kotlin/com/example/othello/BetaScreens.kt").readText()
 
     @Test
@@ -28,13 +29,11 @@ class AiMatchArchitectureContractTest {
 
     @Test
     fun undoIsConfinedToLocalMatchScreen() {
-        val onlineMatchBody = mainActivity.substringAfter("private fun OnlineMatchScreen(")
-            .substringBefore("private fun PlayScreen(")
         val localMatchBody = mainActivity.substringAfter("private fun LocalMatchScreen(")
             .substringBefore("private fun LocalAiSetupScreen(")
 
-        assertFalse("undoMove" in onlineMatchBody)
-        assertFalse("undo_move" in onlineMatchBody)
+        assertFalse("undoMove" in peopleRoom)
+        assertFalse("undo_move" in peopleRoom)
         assertTrue("undoMove" in localMatchBody)
         assertTrue("undo_move" in localMatchBody)
     }

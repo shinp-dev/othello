@@ -86,7 +86,6 @@ private fun StudyCategory(
 internal fun MoreScreen(
     onBack: () -> Unit,
     onAccount: () -> Unit,
-    onResearchInfo: () -> Unit,
     onAbout: () -> Unit,
 ) {
     var showLanguageDialog by remember { mutableStateOf(false) }
@@ -106,7 +105,6 @@ internal fun MoreScreen(
             },
             onClick = { showLanguageDialog = true },
         )
-        ChanrivaNavigationRow(appString(R.string.research_info), onResearchInfo)
         ChanrivaNavigationRow(appString(R.string.about_app), onAbout)
     }
     if (showLanguageDialog) {
@@ -118,29 +116,5 @@ internal fun MoreScreen(
             },
             onDismiss = { showLanguageDialog = false },
         )
-    }
-}
-
-@Composable
-internal fun ResearchInfoScreen(
-    onBack: () -> Unit,
-) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(ChanrivaSpacing.page),
-        verticalArrangement = Arrangement.spacedBy(ChanrivaSpacing.section),
-    ) {
-        ChanrivaScreenHeader(appString(R.string.research_info), onBack, backLabel = appString(R.string.back))
-        Text(appString(R.string.research_info_copy))
-        Text(appString(R.string.research_provided), style = MaterialTheme.typography.titleMedium)
-        Text(appString(R.string.research_online_games))
-        Text(appString(R.string.research_rules), style = MaterialTheme.typography.titleMedium)
-        Text(appString(R.string.research_no_individual))
-        Text(appString(R.string.research_aggregate))
-        Text(appString(R.string.research_no_raw))
-        Text(appString(R.string.research_after_off), style = MaterialTheme.typography.titleMedium)
-        Text(appString(R.string.research_after_off_copy))
-        Text(appString(R.string.research_viewing), style = MaterialTheme.typography.titleMedium)
-        Text(appString(R.string.research_viewing_copy))
-        Text(appString(R.string.research_privacy_copy), style = MaterialTheme.typography.bodySmall)
     }
 }

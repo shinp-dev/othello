@@ -638,7 +638,6 @@ internal fun OtherOssLicensesScreen(onBack: () -> Unit) {
         Text(appString(R.string.kotlin_licenses))
         Text(appString(R.string.ktor_license))
         Text(appString(R.string.supabase_license))
-        Text(appString(R.string.webrtc_license))
         Text(appString(R.string.other_dependencies))
         Text(appString(R.string.commons_compress_license))
         Text(appString(R.string.xz_license))

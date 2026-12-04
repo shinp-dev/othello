@@ -22,12 +22,12 @@ import kotlin.test.assertFailsWith
 @OptIn(SupabaseExperimental::class, SupabaseInternal::class, kotlin.time.ExperimentalTime::class)
 class AuthenticatedPostgrestTest {
     @Test
-    fun signalingUsesRestoredAndRefreshedSessionAndNeverFallsBackToPublishableKey(): Unit = runBlocking {
+    fun accountDeletionUsesRestoredAndRefreshedSessionAndNeverFallsBackToPublishableKey(): Unit = runBlocking {
         val authorizationHeaders = mutableListOf<String?>()
         val engine = MockEngine { request ->
             authorizationHeaders += request.headers[HttpHeaders.Authorization]
             respond(
-                content = "null",
+                content = "\"request-id\"",
                 status = HttpStatusCode.OK,
                 headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
             )
@@ -42,24 +42,17 @@ class AuthenticatedPostgrestTest {
                 alwaysAutoRefresh = false
             }
         }
-        val signaling = SupabaseRealtimeSignalingDataSource(client, this)
-        val envelope = SignalingEnvelope(
-            matchId = "00000000-0000-0000-0000-000000000001",
-            senderUserId = "00000000-0000-0000-0000-000000000002",
-            type = "ANSWER",
-            sdp = "v=0",
-        )
-
+        val deletionRepository = SupabaseAccountDeletionRepository(client)
         try {
             client.auth.importSession(session("restored-user-jwt"), autoRefresh = false)
-            signaling.publish(envelope)
+            deletionRepository.requestDeletion()
 
             client.auth.importSession(session("refreshed-user-jwt"), autoRefresh = false)
-            signaling.publish(envelope)
+            deletionRepository.requestDeletion()
 
             client.auth.clearSession()
             assertFailsWith<SessionRequiredException> {
-                signaling.publish(envelope)
+                deletionRepository.requestDeletion()
             }
 
             assertEquals(
@@ -67,7 +60,6 @@ class AuthenticatedPostgrestTest {
                 authorizationHeaders,
             )
         } finally {
-            signaling.close()
             client.close()
         }
     }

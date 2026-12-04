@@ -154,30 +154,18 @@ class LocalGameRecordTest {
     }
 
     @Test
-    fun onlineRecordCreatesIdempotentDeviceOnlyCopyAndRoundTrips() {
-        val online = GameRecord(
-            matchId = "match-42",
-            players = listOf("black-user", "white-user"),
+    fun previouslySavedOnlineRecordStillRoundTrips() {
+        val legacy = LocalGameRecord(
+            localId = "online:match-42",
             moves = listOf(Position(2, 3), Position(2, 2)),
+            createdAtEpochMillis = 20,
+            type = LocalRecordType.ONLINE_SAVED,
             result = MatchResult.WHITE_WIN,
-            startedAtEpochMillis = 10,
-            finishedAtEpochMillis = 20,
-            timeControl = "300000",
             finishReason = FinishReason.RESIGNATION,
+            playerDisc = Disc.WHITE,
+            sourceMatchId = "match-42",
         )
-
-        val first = online.toLocalCopy("white-user")
-        val second = online.toLocalCopy("white-user")
-        val decoded = LocalGameRecordJson.decode(LocalGameRecordJson.encode(first))
-
-        assertEquals(first, second)
-        assertEquals(first, decoded)
-        assertEquals("online:match-42", decoded.localId)
-        assertEquals(LocalRecordType.ONLINE_SAVED, decoded.type)
-        assertEquals("match-42", decoded.sourceMatchId)
-        assertEquals(Disc.WHITE, decoded.playerDisc)
-        assertEquals(online.result, decoded.result)
-        assertEquals(online.finishReason, decoded.finishReason)
+        assertEquals(legacy, LocalGameRecordJson.decode(LocalGameRecordJson.encode(legacy)))
     }
 
     @Test

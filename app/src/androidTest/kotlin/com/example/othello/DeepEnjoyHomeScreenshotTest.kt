@@ -16,6 +16,7 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.othello.designsystem.OthelloTheme
 import java.util.Locale
@@ -67,7 +68,6 @@ class DeepEnjoyHomeScreenshotTest {
             R.string.deep_battle_section,
             R.string.play_against_ai,
             R.string.two_player_match,
-            R.string.play_online,
             R.string.deep_review_section,
         ).forEach { id ->
             composeRule.onNodeWithText(localizedContext.getString(id)).assertIsDisplayed()
@@ -80,6 +80,20 @@ class DeepEnjoyHomeScreenshotTest {
         assertEquals("Screenshot pixel width for ${width}dp emulator", width, bitmap.width)
         saveScreenshot(context, bitmap, "deep-enjoy-home-${width}dp.png")
         bitmap.recycle()
+        listOf(R.string.play_online, R.string.online_records, R.string.research_participation).forEach { id ->
+            composeRule.onNodeWithText(localizedContext.getString(id)).assertDoesNotExist()
+        }
+        listOf(
+            R.string.position_review,
+            R.string.theory_exploration,
+            R.string.offline_records,
+            R.string.match_settings,
+            R.string.review_settings,
+            R.string.common_settings,
+        ).forEach { id ->
+            composeRule.onNodeWithText(localizedContext.getString(id))
+                .performScrollTo().assertIsDisplayed().assertHasClickAction()
+        }
     }
 
     private fun awaitVisibleDeepEnjoyScreen(): Bitmap {
