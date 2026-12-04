@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="standard_ai_pack_label">対戦パック</string>
-    <string name="standard_ai_animal_pack_name">どうぶつチャレンジ</string>
+    <string name="standard_ai_animal_pack_name">どうぶつ</string>
     <plurals name="standard_ai_animal_pack_supporting">
         <item quantity="other">%1$d体のどうぶつAIに挑戦</item>
     </plurals>
@@ -24,12 +24,12 @@
     <string name="standard_ai_opponent_status_selected">選択中</string>
     <string name="standard_ai_opponent_status_available">挑戦可能</string>
     <string name="standard_ai_start_opponent">Lv%1$d・%2$sと対局する</string>
-    <string name="standard_ai_pack_preview_description">どうぶつチャレンジの対戦相手</string>
+    <string name="standard_ai_pack_preview_description">どうぶつの対戦相手</string>
     <string name="standard_ai_opponent_named_description">%1$s、レベル%2$dのAI対戦相手</string>
     <string name="standard_ai_collection_progress">撃破 %1$d / %2$d</string>
     <string name="standard_ai_next_reward_opponent">この相手に勝つと、次の相手が姿を現す</string>
     <string name="standard_ai_next_reward_wild">あと1勝で「本気」編が解放</string>
-    <string name="standard_ai_next_reward_conquer">あと1勝でどうぶつチャレンジ制覇</string>
+    <string name="standard_ai_next_reward_conquer">あと1勝でどうぶつ全員に勝利</string>
     <string name="standard_ai_opponent_unknown">\?\?\?</string>
     <string name="standard_ai_opponent_status_teaser">次に解放</string>
     <string name="standard_ai_locked_opponent_description">未解放のレベル%1$d対戦相手</string>
@@ -43,4 +43,10 @@
     <string name="standard_ai_wild_stage_title">……まだ終わりじゃない</string>
     <string name="standard_ai_wild_stage_unlocked">「本気」編 解放</string>
     <string name="standard_ai_wild_stage_appeared">%1$sが姿を現した！</string>
+    <string name="standard_ai_animal_choose_one">一緒に打つどうぶつを選ぶ</string>
+    <string name="standard_ai_animal_photo_previous">前の写真</string>
+    <string name="standard_ai_animal_photo_next">次の写真</string>
+    <string name="standard_ai_animal_photo_number">写真 %1$d / %2$d</string>
+    <string name="standard_ai_animal_previous">前のどうぶつ</string>
+    <string name="standard_ai_animal_next">次のどうぶつ</string>
 </resources>

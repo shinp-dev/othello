@@ -72,7 +72,7 @@ internal fun StandardOpponentSelectionPanel(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = if (pack.id == "animal") appString(R.string.standard_ai_animal_pack_name) else opponentText(pack.title),
+            text = opponentText(pack.title),
             modifier = Modifier.fillMaxWidth().testTag("standard-ai-selection-title"),
             color = FOREST_TEXT,
             fontSize = 29.sp,
@@ -240,17 +240,7 @@ internal fun StandardOpponentSelectionScreen(
     onBack: () -> Unit,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
-        if (installedPack.definition.id == "animal") {
-            Image(
-                painter = painterResource(R.drawable.animal_selection_bg),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-            Box(Modifier.fillMaxSize().background(Color(0x44001418)))
-        } else {
-            StandardPhotobookAtmosphere(installedPack, foregroundAlpha = 0.77f)
-        }
+        StandardPhotobookAtmosphere(installedPack, foregroundAlpha = 0.77f)
 
         BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding()) {
             val availableHeight = maxHeight

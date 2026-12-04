@@ -49,21 +49,21 @@ class StandardAiAnimalSelectionScreenshotTest {
                         onPlayerSelected = {},
                         onStart = {},
                         onBack = {},
+                        loadRemotePhotos = false,
                     )
                 }
             }
         }
 
-        composeRule.onNodeWithText("どうぶつチャレンジ").assertIsDisplayed()
-        composeRule.onNodeWithText("8体のどうぶつAIに挑戦").assertIsDisplayed()
+        composeRule.onNodeWithText("どうぶつ").assertIsDisplayed()
+        composeRule.onNodeWithText("一緒に打つどうぶつを選ぶ").assertIsDisplayed()
         composeRule.onNodeWithText("1 / 8").assertIsDisplayed()
         composeRule.onNodeWithText("この相手と対戦する").assertIsDisplayed()
         composeRule.onNodeWithTag("standard-ai-player-animal-chick").assertExists()
-        composeRule.onNodeWithTag("standard-ai-player-animal-rabbit").assertExists()
+        composeRule.onNodeWithTag("standard-ai-player-animal-rabbit").assertDoesNotExist()
+        composeRule.onNodeWithTag("animal-photo-next").assertIsDisplayed()
+        composeRule.onNodeWithTag("animal-next").assertIsDisplayed()
         composeRule.onNodeWithTag("standard-ai-player-animal-wild-elephant").assertDoesNotExist()
-        composeRule
-            .onNodeWithTag("standard-ai-state-animal-rabbit", useUnmergedTree = true)
-            .assertIsDisplayed()
         val chickPortraitSuccessTag = "standard-ai-player-portrait-chick-success"
         composeRule.waitUntil(timeoutMillis = 20_000) {
             composeRule.onAllNodesWithTag(chickPortraitSuccessTag, useUnmergedTree = true)
@@ -72,7 +72,7 @@ class StandardAiAnimalSelectionScreenshotTest {
         }
         composeRule.onNodeWithTag(chickPortraitSuccessTag, useUnmergedTree = true).assertIsDisplayed()
         composeRule.waitForIdle()
-        println("Confirmed central chick AsyncImage Success at ${width}dp before screenshot")
+        println("Confirmed chick photograph at ${width}dp before screenshot")
 
         val bitmap = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
         assertEquals("Screenshot pixel width for ${width}dp emulator", width, bitmap.width)
