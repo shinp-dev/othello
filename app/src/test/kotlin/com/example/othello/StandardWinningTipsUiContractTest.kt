@@ -8,12 +8,13 @@ import org.junit.Test
 class StandardWinningTipsUiContractTest {
     private val route = File("src/main/kotlin/com/example/othello/StandardWinningTipsRoute.kt").readText()
     private val board = File("src/main/kotlin/com/example/othello/FantasyBoard.kt").readText()
+    private val lessonBoard = File("src/main/kotlin/com/example/othello/StandardWinningTipsBoard.kt").readText()
     private val detail = File("src/main/kotlin/com/example/othello/StandardWinningTipDetailScreen.kt").readText()
     private val japaneseStrings = File("src/main/res/values-ja/standard_winning_tips.xml").readText()
 
     @Test
     fun indexKeepsExpertTipsUnlockedAndGroupsEachTier() {
-        val index = route.substringAfter("private fun StandardWinningTipsIndexScreen(").substringBefore("private fun WinningTipsMiniBoard")
+        val index = route.substringAfter("private fun StandardWinningTipsIndexScreen(").substringBefore("private fun StandardWinningTipIndexCard")
         assertTrue("StandardWinningTipTier.entries.forEach" in index)
         assertTrue("R.string.standard_winning_tips_expert_supporting" in index)
         assertTrue("if (tier == StandardWinningTipTier.EXPERT)" in index)
@@ -25,7 +26,7 @@ class StandardWinningTipsUiContractTest {
     fun indexUsesCreamPaperAndMiniBoardsWithoutFantasyFrames() {
         assertTrue("StandardTipTierSectionHeader(tier)" in route)
         assertTrue("0xFFF1E9D6" in route)
-        assertTrue("WinningTipsMiniBoard(board" in route)
+        assertTrue("WinningTipsBoardDiagram(board" in route)
         assertTrue("background(TipsPaper)" in route)
         assertFalse("R.drawable.standard_winning_tips_tier_banner" in route)
         assertFalse("R.drawable.standard_winning_tips_card_frame" in route)
@@ -35,7 +36,7 @@ class StandardWinningTipsUiContractTest {
     @Test
     fun everyTierTitleIsAnExplicitHeading() {
         val header = route.substringAfter("private fun StandardTipTierSectionHeader(")
-            .substringBefore("private fun WinningTipsMiniBoard")
+            .substringBefore("private fun StandardWinningTipIndexCard")
 
         assertTrue(".semantics { heading() }" in header)
         assertTrue("appString(tier.titleRes)" in header)
@@ -45,7 +46,7 @@ class StandardWinningTipsUiContractTest {
     @Test
     fun detailUsesSharedShortLessonLayout() {
         assertTrue("standard_winning_tips_progress" in detail)
-        assertTrue("StandardTipBoard(" in detail)
+        assertTrue("WinningTipsExampleDiagram(" in detail)
         assertTrue("standard_winning_tips_takeaway_label" in detail)
         assertTrue("standard_winning_tips_previous" in detail)
         assertTrue("standard_winning_tips_next" in detail)
@@ -84,7 +85,19 @@ class StandardWinningTipsUiContractTest {
     }
 
     @Test
-    fun tipsMapExistingFocusAndWarningSquaresToSharedMarkers() {
+    fun tipsUseAQuietIllustrationWithoutTouchingTheGameBoard() {
+        assertTrue("LessonSage" in lessonBoard)
+        assertTrue("LessonBlack" in lessonBoard)
+        assertTrue("LessonIvoryEdge" in lessonBoard)
+        assertTrue("LessonMark.DOT -> drawCircle" in lessonBoard)
+        assertTrue("LessonMark.DOT" in detail)
+        assertTrue("LessonMark.FRAME" in detail)
+        assertFalse("FantasyBoard(" in detail)
+        assertFalse("R.drawable.fantasy_board_surface" in lessonBoard)
+    }
+
+    @Test
+    fun sharedTipsAdapterKeepsExistingFantasyMarkers() {
         val tipsBoard = File("src/main/kotlin/com/example/othello/StandardTipBoard.kt").readText()
         assertTrue("FantasyBoardMarkerStyle.GOLD_RING" in tipsBoard)
         assertTrue("FantasyBoardMarkerStyle.SQUARE_FRAME" in tipsBoard)

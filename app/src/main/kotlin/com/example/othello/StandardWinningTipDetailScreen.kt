@@ -37,9 +37,9 @@ internal fun StandardWinningTipDetailScreen(
     val tip = standardWinningTips[tipIndex]
     val screenWidth = LocalConfiguration.current.screenWidthDp
     val boardMaxSize = when {
-        screenWidth <= 320 -> 245.dp
-        screenWidth <= 360 -> 275.dp
-        else -> 300.dp
+        screenWidth <= 320 -> 230.dp
+        screenWidth <= 360 -> 254.dp
+        else -> 278.dp
     }
     Box(Modifier.fillMaxSize().background(TipsPaper), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -71,7 +71,7 @@ internal fun StandardWinningTipDetailScreen(
                     if (tip.id == TakeLessWinningTipId) {
                         DetailTakeLessComparison(tip, boardModifier)
                     } else {
-                        StandardTipBoard(example = tip.boardExample, modifier = boardModifier)
+                        WinningTipsExampleDiagram(example = tip.boardExample, modifier = boardModifier)
                         DetailBoardCaption(appString(tip.boardCaptionRes))
                     }
 
@@ -115,16 +115,16 @@ private fun ColumnScope.DetailTakeLessComparison(tip: StandardWinningTip, boardM
         }
     }
     if (result == null) {
-        StandardTipBoard(example = tip.boardExample, modifier = boardModifier)
+        WinningTipsExampleDiagram(example = tip.boardExample, modifier = boardModifier)
         DetailBoardCaption(appString(tip.boardCaptionRes))
     } else {
         val nextMoves = result.state.legalMoves
         val markers = buildList {
-            add(FantasyBoardMarker(standardTipPosition(result.move.notation), FantasyBoardMarkerStyle.SQUARE_FRAME))
-            nextMoves.forEach { add(FantasyBoardMarker(it, FantasyBoardMarkerStyle.GOLD_RING)) }
+            add(LessonBoardMarker(standardTipPosition(result.move.notation), LessonMark.FRAME))
+            nextMoves.forEach { add(LessonBoardMarker(it, LessonMark.DOT)) }
         }
         val status = appString(R.string.standard_winning_tips_compare_result, result.flipped.size, nextMoves.size)
-        FantasyBoard(board = result.state.board, markers = markers, modifier = boardModifier)
+        WinningTipsBoardDiagram(board = result.state.board, markers = markers, modifier = boardModifier)
         Text(status, Modifier.fillMaxWidth().testTag("winning-tips-compare-result"),
             color = TipsInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
         DetailBoardCaption(appString(R.string.standard_winning_tips_compare_legend))

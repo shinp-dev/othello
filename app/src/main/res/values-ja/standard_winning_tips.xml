@@ -15,7 +15,7 @@
     <string name="standard_winning_tips_compare_many">たくさん取る手</string>
     <string name="standard_winning_tips_compare_few">少なく取る手</string>
     <string name="standard_winning_tips_compare_result">%1$d枚返す・相手の打てる場所 %2$dか所</string>
-    <string name="standard_winning_tips_compare_legend">枠は今打った手。○は相手が次に打てる場所です。</string>
+    <string name="standard_winning_tips_compare_legend">枠は今打った手。点は相手が次に打てる場所です。</string>
 
     <string name="standard_winning_tip_take_less_title">序盤は石を取りすぎない</string>
     <string name="standard_winning_tip_take_less_lead">序盤は、石を少なく取る手を選びましょう。</string>

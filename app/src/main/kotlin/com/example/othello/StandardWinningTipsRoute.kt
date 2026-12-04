@@ -4,20 +4,16 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -29,9 +25,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
-import com.example.othello.game.Board
-import com.example.othello.game.Disc
-import com.example.othello.game.Position
 
 internal val TipsPaper = Color(0xFFF1E9D6)
 internal val TipsInk = Color(0xFF222922)
@@ -167,34 +160,11 @@ private fun StandardWinningTipIndexCard(tip: StandardWinningTip, onClick: () -> 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(13.dp),
     ) {
-        WinningTipsMiniBoard(board, Modifier.size(48.dp))
+        WinningTipsBoardDiagram(board, modifier = Modifier.size(48.dp), miniature = true)
         Text(
             text = appString(tip.titleRes), modifier = Modifier.weight(1f),
             color = TipsInk, fontSize = 16.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold,
         )
         Text("›", color = TipsMuted, fontSize = 25.sp)
-    }
-}
-
-@Composable
-private fun WinningTipsMiniBoard(board: Board, modifier: Modifier) {
-    Canvas(modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFF4F6651))) {
-        val cell = size.width / Board.SIZE
-        for (line in 1 until Board.SIZE) {
-            val coordinate = line * cell
-            val lineColor = Color(0xFF899483)
-            drawLine(lineColor, Offset(coordinate, 0f), Offset(coordinate, size.height))
-            drawLine(lineColor, Offset(0f, coordinate), Offset(size.width, coordinate))
-        }
-        repeat(Board.SIZE) { row ->
-            repeat(Board.SIZE) { column ->
-                val color = when (board[Position(row, column)]) {
-                    Disc.BLACK -> Color(0xFF1F2520)
-                    Disc.WHITE -> Color(0xFFFFF7E6)
-                    Disc.EMPTY -> null
-                }
-                if (color != null) drawCircle(color, cell * 0.38f, Offset((column + 0.5f) * cell, (row + 0.5f) * cell))
-            }
-        }
     }
 }
