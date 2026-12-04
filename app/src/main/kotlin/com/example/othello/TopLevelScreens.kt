@@ -24,7 +24,6 @@ import com.example.othello.designsystem.ChanrivaSpacing
 internal fun StudyScreen(
     onPositionReview: () -> Unit,
     onTheoryExploration: () -> Unit,
-    onOnlineRecords: () -> Unit,
     onOfflineRecords: () -> Unit,
 ) {
     Column(
@@ -50,12 +49,6 @@ internal fun StudyScreen(
             )
         }
         StudyCategory(appString(R.string.study_record_analysis)) {
-            ChanrivaNavigationRow(
-                title = appString(R.string.online_records),
-                supportingText = appString(R.string.online_records_supporting),
-                onClick = onOnlineRecords,
-                emphasized = true,
-            )
             ChanrivaNavigationRow(
                 title = appString(R.string.offline_records),
                 supportingText = appString(R.string.offline_records_supporting),
