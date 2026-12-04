@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 import org.junit.Test
 
 class StandardModeUiContractTest {
-    private val source = File("src/main/kotlin/com/example/othello/StandardModeNavigation.kt").readText()
+    private val source = File("src/main/kotlin/com/example/othello/StandardModeNavigation.kt").readText().replace("\r\n", "\n")
 
     @Test
     fun bootstrapGatesStandardHomeFeaturesButNotTheIndependentRealEvent() {
