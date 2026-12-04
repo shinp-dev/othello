@@ -123,7 +123,8 @@ class PeoplePlayLobbyScreenshotTest {
             assertWithinScreen("play_lobby_status_$roomId", rootWidth)
             assertWithinScreen("play_lobby_room_name_$roomId", rootWidth)
             assertWithinScreen("play_lobby_seated_$roomId", rootWidth)
-            1
+            assertWithinScreen("play_lobby_watching_$roomId", rootWidth)
+        }
         composeRule.onNodeWithText(localizedContext.getString(R.string.play_lobby_create_table)).performClick()
         composeRule.runOnIdle {
             assertEquals(1, created)
