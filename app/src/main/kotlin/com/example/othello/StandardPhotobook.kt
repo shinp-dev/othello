@@ -15,11 +15,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -57,8 +59,16 @@ private val BookCream = Color(0xFFF1E9D6)
 private val BookNight = Color(0xFF111616)
 private val BookGold = Color(0xFFD6BA80)
 private val BookCaption = Color(0xFF555C4D)
+private val BookPhotoMat = Color(0xFF2A322D)
 
-internal object OpponentPhotobookMedia {
+internal interface PhotobookCoverSource {
+    fun cachedIndex(): Map<String, String>?
+    fun cachedCover(url: String): Bitmap?
+    suspend fun index(): Map<String, String>
+    suspend fun cover(url: String): Bitmap?
+}
+
+internal object OpponentPhotobookMedia : PhotobookCoverSource {
     private const val root =
         "https://raw.githubusercontent.com/shinp-dev/chanriva-content/main/opponents/photobook/"
     private const val maxIndex = 32 * 1024
@@ -142,7 +152,7 @@ internal object OpponentPhotobookMedia {
         }
     }
 
-    suspend fun index(): Map<String, String> = withContext(Dispatchers.IO) {
+    override suspend fun index(): Map<String, String> = withContext(Dispatchers.IO) {
         catalogLock.withLock {
             val now = android.os.SystemClock.elapsedRealtime()
             catalog?.takeIf { now < it.expiresAt }?.let { return@withLock it.entries }
@@ -155,7 +165,7 @@ internal object OpponentPhotobookMedia {
         }
     }
 
-    suspend fun cover(url: String): Bitmap? = withContext(Dispatchers.IO) {
+    override suspend fun cover(url: String): Bitmap? = withContext(Dispatchers.IO) {
         if (!acceptsCover(url) && !acceptsAnimalPhoto(url)) return@withContext null
         coverLock.withLock {
             coversInMemory.get(url)?.let { return@withLock it }
@@ -176,8 +186,13 @@ internal object OpponentPhotobookMedia {
         }
     }
 
+    override fun cachedIndex(): Map<String, String>? =
+        catalog?.takeIf { android.os.SystemClock.elapsedRealtime() < it.expiresAt }?.entries
+
+    override fun cachedCover(url: String): Bitmap? = coversInMemory.get(url)
+
     fun cachedFor(packId: String): Bitmap? =
-        catalog?.entries?.get(packId)?.let(coversInMemory::get)
+        catalog?.entries?.get(packId)?.let(::cachedCover)
 
     private fun download(url: String, max: Int): ByteArray? {
         client.newCall(Request.Builder().url(url).build()).execute().use { response ->
@@ -191,23 +206,9 @@ internal object OpponentPhotobookMedia {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun StandardPhotobook(
-    opponents: OpponentPackSnapshot,
-    onPackSelected: (String) -> Unit,
-    onWinningTips: () -> Unit,
-    initialPackId: String?,
-    loadRemoteCovers: Boolean,
-) {
-    val packs = opponents.visiblePacks()
-    val covers by produceState(emptyMap<String, String>(), loadRemoteCovers) {
-        if (loadRemoteCovers) value = OpponentPhotobookMedia.index()
-    }
-    val start = packs.indexOfFirst { it.definition.id == initialPackId }.coerceAtLeast(0)
-    val pager = rememberPagerState(initialPage = start) { packs.size }
-    val scope = rememberCoroutineScope()
-    BoxWithConstraints(Modifier.fillMaxSize().background(BookNight).statusBarsPadding().navigationBarsPadding()) {
+private fun PhotobookHomeLayout(content: @Composable ColumnScope.(Dp) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(BookNight).statusBarsPadding().navigationBarsPadding().testTag("photobook-home")) {
         val plateHeight = (maxHeight * 0.46f).coerceIn(235.dp, 460.dp)
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
@@ -223,53 +224,121 @@ internal fun StandardPhotobook(
                     color = BookCream, fontFamily = FontFamily.Serif, style = MaterialTheme.typography.titleMedium)
                 Text("PHOTOBOOK", color = BookGold, fontSize = 10.sp, letterSpacing = 2.sp)
             }
-            if (packs.isNotEmpty()) {
-                HorizontalPager(
-                    state = pager,
-                    modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().testTag("photobook-pager"),
-                    key = { packs[it].definition.id },
-                    verticalAlignment = Alignment.Top,
-                ) { page ->
-                    val pack = packs[page]
-                    PhotobookLeaf(pack, page + 1, covers[pack.definition.id], plateHeight) {
-                        onPackSelected(pack.definition.id)
-                    }
-                }
-                if (packs.size > 1) {
-                    Row(
-                        Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        TextButton(
-                            onClick = { scope.launch { pager.scrollToPage((pager.currentPage - 1).coerceAtLeast(0)) } },
-                            enabled = pager.currentPage > 0,
-                            colors = ButtonDefaults.textButtonColors(contentColor = BookGold, disabledContentColor = BookGold.copy(alpha = 0.42f)),
-                            modifier = Modifier.testTag("photobook-previous"),
-                        ) { Text(appString(R.string.standard_photobook_previous)) }
-                        Text(appString(R.string.standard_photobook_page, pager.currentPage + 1, packs.size),
-                            color = BookCream, style = MaterialTheme.typography.labelMedium)
-                        TextButton(
-                            onClick = { scope.launch { pager.scrollToPage((pager.currentPage + 1).coerceAtMost(packs.lastIndex)) } },
-                            enabled = pager.currentPage < packs.lastIndex,
-                            colors = ButtonDefaults.textButtonColors(contentColor = BookGold, disabledContentColor = BookGold.copy(alpha = 0.42f)),
-                            modifier = Modifier.testTag("photobook-next"),
-                        ) { Text(appString(R.string.standard_photobook_next)) }
-                    }
-                }
-            } else {
-                Text(appString(R.string.opponent_pack_unavailable), Modifier.padding(24.dp), color = BookCream)
-            }
-            TextButton(onClick = onWinningTips, modifier = Modifier.testTag("photobook-tips"),
-                colors = ButtonDefaults.textButtonColors(contentColor = BookGold)) {
-                Text(appString(R.string.standard_winning_tips_title))
-            }
+            content(plateHeight)
         }
     }
 }
 
 @Composable
-private fun PhotobookLeaf(pack: InstalledOpponentPack, number: Int, url: String?, height: Dp, open: () -> Unit) {
+internal fun StandardPhotobookEntryPlaceholder(
+    state: StandardBootstrapState,
+    onBack: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    PhotobookHomeLayout { plateHeight ->
+        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = 16.dp)
+            .clip(RoundedCornerShape(8.dp)).background(BookCream).testTag("photobook-entry-loading")) {
+            Box(Modifier.fillMaxWidth().height(plateHeight).background(BookPhotoMat),
+                contentAlignment = Alignment.Center) {
+                if (state !is StandardBootstrapState.Failed) {
+                    CircularProgressIndicator(color = BookGold, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                }
+            }
+            Text(
+                appString(if (state is StandardBootstrapState.Failed) R.string.standard_bootstrap_failed
+                     else R.string.standard_bootstrap_preparing),
+                color = BookInk,
+                modifier = Modifier.padding(horizontal = 19.dp, vertical = 13.dp),
+            )
+        }
+        if (state is StandardBootstrapState.Failed) {
+            TextButton(onClick = onRetry, colors = ButtonDefaults.textButtonColors(contentColor = BookGold)) {
+                Text(appString(R.string.retry))
+            }
+        }
+        TextButton(onClick = onBack, colors = ButtonDefaults.textButtonColors(contentColor = BookGold)) {
+            Text(appString(R.string.back))
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun StandardPhotobook(
+    opponents: OpponentPackSnapshot,
+    onPackSelected: (String) -> Unit,
+    onWinningTips: () -> Unit,
+    initialPackId: String?,
+    loadRemoteCovers: Boolean,
+    coverSource: PhotobookCoverSource,
+) {
+    val packs = opponents.visiblePacks()
+    val covers by produceState<Map<String, String>?>(
+        if (loadRemoteCovers) coverSource.cachedIndex() else emptyMap(), coverSource, loadRemoteCovers,
+    ) {
+        if (loadRemoteCovers) value = coverSource.index()
+    }
+    val start = packs.indexOfFirst { it.definition.id == initialPackId }.coerceAtLeast(0)
+    val pager = rememberPagerState(initialPage = start) { packs.size }
+    val scope = rememberCoroutineScope()
+    PhotobookHomeLayout { plateHeight ->
+        if (packs.isNotEmpty()) {
+            HorizontalPager(
+                state = pager,
+                modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().testTag("photobook-pager"),
+                key = { packs[it].definition.id },
+                verticalAlignment = Alignment.Top,
+            ) { page ->
+                val pack = packs[page]
+                PhotobookLeaf(
+                    pack, page + 1, covers?.get(pack.definition.id),
+                    indexReady = covers != null, height = plateHeight, coverSource = coverSource,
+                ) {
+                    onPackSelected(pack.definition.id)
+                }
+            }
+            if (packs.size > 1) {
+                Row(
+                    Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(
+                        onClick = { scope.launch { pager.scrollToPage((pager.currentPage - 1).coerceAtLeast(0)) } },
+                        enabled = pager.currentPage > 0,
+                        colors = ButtonDefaults.textButtonColors(contentColor = BookGold, disabledContentColor = BookGold.copy(alpha = 0.42f)),
+                        modifier = Modifier.testTag("photobook-previous"),
+                    ) { Text(appString(R.string.standard_photobook_previous)) }
+                    Text(appString(R.string.standard_photobook_page, pager.currentPage + 1, packs.size),
+                        color = BookCream, style = MaterialTheme.typography.labelMedium)
+                    TextButton(
+                        onClick = { scope.launch { pager.scrollToPage((pager.currentPage + 1).coerceAtMost(packs.lastIndex)) } },
+                        enabled = pager.currentPage < packs.lastIndex,
+                        colors = ButtonDefaults.textButtonColors(contentColor = BookGold, disabledContentColor = BookGold.copy(alpha = 0.42f)),
+                        modifier = Modifier.testTag("photobook-next"),
+                    ) { Text(appString(R.string.standard_photobook_next)) }
+                }
+            }
+        } else {
+            Text(appString(R.string.opponent_pack_unavailable), Modifier.padding(24.dp), color = BookCream)
+        }
+        TextButton(onClick = onWinningTips, modifier = Modifier.testTag("photobook-tips"),
+            colors = ButtonDefaults.textButtonColors(contentColor = BookGold)) {
+            Text(appString(R.string.standard_winning_tips_title))
+        }
+    }
+}
+
+@Composable
+private fun PhotobookLeaf(
+    pack: InstalledOpponentPack,
+    number: Int,
+    url: String?,
+    indexReady: Boolean,
+    height: Dp,
+    coverSource: PhotobookCoverSource,
+    open: () -> Unit,
+) {
     val definition = pack.definition
     val (title, caption, backdrop) = when (definition.id) {
         "animal" -> Triple(
@@ -284,8 +353,15 @@ private fun PhotobookLeaf(pack: InstalledOpponentPack, number: Int, url: String?
             opponentText(definition.title), opponentText(definition.description), R.drawable.standard_screen_bg,
         )
     }
-    val cover by produceState<Bitmap?>(null, url) { value = url?.let { OpponentPhotobookMedia.cover(it) } }
-    val bitmap = cover
+    // Do not flash the legacy banner before the CMS has answered, or on warm entry.
+    // Keep this plate in place and only use the offline illustration after a miss/failure.
+    val (bitmap, coverReady) = key(coverSource, url) {
+        val cached = remember { url?.let(coverSource::cachedCover) }
+        produceState(cached to (cached != null || url == null)) {
+            if (cached == null && url != null) value = coverSource.cover(url) to true
+        }.value
+    }
+    val isLoading = !indexReady || !coverReady
     val label = appString(R.string.standard_photobook_open, title)
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(8.dp)).background(BookCream)) {
         Box(
@@ -297,6 +373,8 @@ private fun PhotobookLeaf(pack: InstalledOpponentPack, number: Int, url: String?
             if (bitmap != null) {
                 Image(remember(bitmap) { bitmap.asImageBitmap() }, null,
                     Modifier.fillMaxSize().testTag("photobook-remote-${definition.id}"), contentScale = ContentScale.Crop)
+            } else if (isLoading) {
+                Spacer(Modifier.fillMaxSize().background(BookPhotoMat).testTag("photobook-loading-${definition.id}"))
             } else {
                 Image(painterResource(backdrop), null,
                     Modifier.fillMaxSize().testTag("photobook-fallback-${definition.id}"), contentScale = ContentScale.Crop)

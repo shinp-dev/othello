@@ -28,13 +28,15 @@ import kotlinx.coroutines.launch
 internal fun StandardBootstrapRoute(
     userId: String,
     onBack: () -> Unit,
+    bootstrapOverride: StandardBootstrapController? = null,
+    loadingContent: @Composable (StandardBootstrapState, () -> Unit) -> Unit,
     content: @Composable (StandardContentSnapshot, OpponentPackSnapshot, StandardAiPreparationState, () -> Unit) -> Unit,
 ) {
     val application = LocalContext.current.applicationContext as OthelloApplication
     // Retained across feature navigation, discarded when leaving Standard. Not saveable:
     // restored screens must acquire a fresh snapshot before they can consume local assets.
-    val bootstrap = remember(application, userId) {
-        StandardBootstrapController(
+    val bootstrap = remember(application, userId, bootstrapOverride) {
+        bootstrapOverride ?: StandardBootstrapController(
             prepareContent = { application.standardContent.prepareForEntry() },
             aiPreparation = application.standardAiPreparation,
             prepareOpponents = { application.opponentPacks.prepareForEntry() },
@@ -51,29 +53,33 @@ internal fun StandardBootstrapRoute(
         }
         else -> {
             BackHandler(onBack = onBack)
-            Surface(Modifier.fillMaxSize().statusBarsPadding()) {
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(ChanrivaSpacing.page),
-                    verticalArrangement = Arrangement.spacedBy(ChanrivaSpacing.section),
-                ) {
-                    ChanrivaScreenHeader(
-                        title = appString(R.string.standard_mode),
-                        onBack = onBack,
-                        backLabel = appString(R.string.back),
-                    )
-                    if (current is StandardBootstrapState.Failed) {
-                        Text(
-                            appString(R.string.standard_bootstrap_failed),
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                        Button(onClick = { scope.launch { bootstrap.prepare() } }) {
-                            Text(appString(R.string.retry))
-                        }
-                    } else {
-                        CircularProgressIndicator()
-                        Text(appString(R.string.standard_bootstrap_preparing))
-                    }
-                }
+            loadingContent(current) { scope.launch { bootstrap.prepare() } }
+        }
+    }
+}
+
+@Composable
+internal fun StandardBootstrapPlaceholder(
+    state: StandardBootstrapState,
+    onBack: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    Surface(Modifier.fillMaxSize().statusBarsPadding()) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(ChanrivaSpacing.page),
+            verticalArrangement = Arrangement.spacedBy(ChanrivaSpacing.section),
+        ) {
+            ChanrivaScreenHeader(
+                title = appString(R.string.standard_mode),
+                onBack = onBack,
+                backLabel = appString(R.string.back),
+            )
+            if (state is StandardBootstrapState.Failed) {
+                Text(appString(R.string.standard_bootstrap_failed), color = MaterialTheme.colorScheme.error)
+                Button(onClick = onRetry) { Text(appString(R.string.retry)) }
+            } else {
+                CircularProgressIndicator()
+                Text(appString(R.string.standard_bootstrap_preparing))
             }
         }
     }
