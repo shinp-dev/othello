@@ -14,15 +14,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.othello.designsystem.ChanrivaColors
 import com.example.othello.designsystem.ChanrivaSpacing
 
-private val OfficialBlockGold = Color(0xFFC59A54)
-private val OfficialBlockSurface = Color(0xFF10211E)
 
 internal data class StandardOfficialOthelloBlock(
     @StringRes val nameRes: Int,
@@ -71,11 +67,11 @@ internal fun StandardOfficialOthelloBlockLinks() {
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 52.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, OfficialBlockGold.copy(alpha = 0.72f)),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, PeopleBookRule),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = OfficialBlockSurface,
-                            contentColor = ChanrivaColors.textPrimary,
+                            containerColor = PeopleBookLeaf,
+                            contentColor = PeopleBookInk,
                         ),
                     ) {
                         Text(

@@ -106,16 +106,11 @@ class StandardRealEventsScreenshotTest {
             composeRule.waitForIdle()
             val frame = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
             val backgroundPixel = frame.getPixel(5, frame.height / 2)
-            val brightness = (
-                android.graphics.Color.red(backgroundPixel) +
-                    android.graphics.Color.green(backgroundPixel) +
-                    android.graphics.Color.blue(backgroundPixel)
-                ) / 3
-            if (brightness < 180) return frame
+            if (backgroundPixel == android.graphics.Color.rgb(247, 243, 234)) return frame
             frame.recycle()
             Thread.sleep(250)
         } while (SystemClock.uptimeMillis() < deadline)
-        throw AssertionError("StandardRealEventScreen did not render a dark background before capture")
+        throw AssertionError("StandardRealEventScreen did not render its paper background before capture")
     }
 
     private fun saveScreenshot(context: android.content.Context, bitmap: Bitmap, name: String) {

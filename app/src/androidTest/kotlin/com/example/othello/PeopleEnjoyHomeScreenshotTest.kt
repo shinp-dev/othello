@@ -12,6 +12,8 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.othello.designsystem.OthelloTheme
 import java.util.Locale
@@ -34,18 +36,25 @@ class PeopleEnjoyHomeScreenshotTest {
         val width = checkNotNull(InstrumentationRegistry.getArguments().getString("captureWidth")).toInt()
         require(width in setOf(320, 360, 390)) { "Unsupported PeopleEnjoyHome screenshot width: $width" }
 
+        val destinations = mutableListOf<String>()
         composeRule.setContent {
             CompositionLocalProvider(
                 LocalContext provides localizedContext,
                 LocalConfiguration provides configuration,
             ) {
                 OthelloTheme {
-                    PeopleEnjoyHomeScreen(onBack = {}, onPlay = {}, onEvents = {}, onCommunity = {})
+                    PeopleEnjoyHomeScreen(
+                        onBack = { destinations += "back" },
+                        onPlay = { destinations += "people_book_play" },
+                        onEvents = { destinations += "people_book_events" },
+                        onCommunity = { destinations += "people_book_social" },
+                    )
                 }
             }
         }
 
         val visibleLabels = listOf(
+            localizedContext.getString(R.string.people_home_title),
             localizedContext.getString(R.string.people_play_title),
             localizedContext.getString(R.string.people_play_supporting),
             localizedContext.getString(R.string.people_events_title),
@@ -54,13 +63,12 @@ class PeopleEnjoyHomeScreenshotTest {
             localizedContext.getString(R.string.people_social_supporting),
         )
         visibleLabels.forEach { composeRule.onNodeWithText(it).assertIsDisplayed() }
-        listOf(
-            R.string.people_play_title,
-            R.string.people_events_title,
-            R.string.people_social_title,
-        ).forEach { id ->
-            composeRule.onNodeWithText(localizedContext.getString(id)).assertHasClickAction()
+        val expectedDestinations = listOf("people_book_play", "people_book_events", "people_book_social")
+        expectedDestinations.forEach { tag ->
+            composeRule.onNodeWithTag(tag).assertHasClickAction().performClick()
         }
+        composeRule.onNodeWithText("‹  " + localizedContext.getString(R.string.back)).performClick()
+        composeRule.runOnIdle { assertEquals(expectedDestinations + "back", destinations) }
         composeRule.waitForIdle()
         val bitmap = awaitVisiblePeopleHomeScreen()
         assertEquals("Screenshot pixel width for ${width}dp emulator", width, bitmap.width)
@@ -76,20 +84,11 @@ class PeopleEnjoyHomeScreenshotTest {
             composeRule.waitForIdle()
             val frame = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
             val backgroundPixel = frame.getPixel(5, frame.height / 2)
-            val channelSpread = maxOf(
-                android.graphics.Color.red(backgroundPixel),
-                android.graphics.Color.green(backgroundPixel),
-                android.graphics.Color.blue(backgroundPixel),
-            ) - minOf(
-                android.graphics.Color.red(backgroundPixel),
-                android.graphics.Color.green(backgroundPixel),
-                android.graphics.Color.blue(backgroundPixel),
-            )
-            if (channelSpread > 20) return frame
+            if (backgroundPixel == android.graphics.Color.rgb(247, 243, 234)) return frame
             frame.recycle()
             Thread.sleep(250)
         } while (SystemClock.uptimeMillis() < deadline)
-        throw AssertionError("PeopleEnjoyHomeScreen background was not visible before capture")
+        throw AssertionError("PeopleEnjoyHomeScreen paper background was not visible before capture")
     }
 
     private fun saveScreenshot(context: android.content.Context, bitmap: Bitmap, name: String) {

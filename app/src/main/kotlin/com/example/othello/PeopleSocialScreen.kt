@@ -4,7 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,8 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,20 +32,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val SocialAccent = Color(0xFF65E0D5)
-private val SocialAccentSoft = Color(0xFF4EC7D9)
-private val SocialIvory = Color(0xFFFFF8E8)
-private val SocialPanel = Color(0xD90A1D2C)
-private val SocialRow = Color(0xB90B2234)
 
 private data class PeopleSocialSlot(
     val time: String,
@@ -69,25 +62,8 @@ internal fun PeopleSocialScreen(
 ) {
     var selectedSlots by remember { mutableStateOf(setOf<Int>()) }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        Image(
-            painter = painterResource(R.drawable.people_home_bg),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop,
-        )
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color(0xD8071727),
-                        0.46f to Color(0xE4071421),
-                        1f to Color(0xF2071018),
-                    ),
-                ),
-        )
-
+    PeopleBookSystemBars()
+    Box(modifier = Modifier.fillMaxSize().background(PeopleBookPaper)) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -98,7 +74,7 @@ internal fun PeopleSocialScreen(
                 .padding(top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            PeopleSocialHeader(onBack = onBack)
+            PeopleBookHeader(appString(R.string.people_social_title), onBack)
 
             Column(
                 modifier = Modifier.padding(horizontal = 4.dp),
@@ -106,14 +82,14 @@ internal fun PeopleSocialScreen(
             ) {
                 Text(
                     text = appString(R.string.people_social_prompt),
-                    color = SocialIvory,
+                    color = PeopleBookInk,
                     fontSize = 25.sp,
                     lineHeight = 31.sp,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
                     text = appString(R.string.people_social_relaxed_note),
-                    color = Color.White.copy(alpha = 0.72f),
+                    color = PeopleBookCaption,
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -122,10 +98,10 @@ internal fun PeopleSocialScreen(
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = SocialPanel),
-                border = BorderStroke(1.dp, SocialAccentSoft.copy(alpha = 0.45f)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                shape = RoundedCornerShape(8.dp),
+                colors = CardDefaults.cardColors(containerColor = PeopleBookLeaf),
+                border = BorderStroke(1.dp, PeopleBookRule),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             ) {
                 Column(
                     modifier = Modifier.padding(12.dp),
@@ -139,14 +115,14 @@ internal fun PeopleSocialScreen(
                     ) {
                         Text(
                             text = appString(R.string.people_social_today),
-                            color = SocialIvory,
+                            color = PeopleBookInk,
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                         )
                         Spacer(Modifier.weight(1f))
                         Text(
                             text = appString(R.string.people_social_tap_hint),
-                            color = SocialAccent,
+                            color = PeopleBookAccent,
                             style = MaterialTheme.typography.labelLarge,
                         )
                     }
@@ -171,7 +147,7 @@ internal fun PeopleSocialScreen(
             Text(
                 text = appString(R.string.people_social_footer_note),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                color = Color.White.copy(alpha = 0.60f),
+                color = PeopleBookCaption,
                 style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center,
             )
@@ -180,44 +156,12 @@ internal fun PeopleSocialScreen(
 }
 
 @Composable
-private fun PeopleSocialHeader(
-    onBack: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        OutlinedButton(
-            onClick = onBack,
-            shape = RoundedCornerShape(18.dp),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = SocialIvory),
-        ) {
-            Text(appString(R.string.back))
-        }
-        Spacer(Modifier.weight(1f))
-        Box(
-            modifier = Modifier
-                .size(width = 2.dp, height = 22.dp)
-                .background(SocialAccent),
-        )
-        Spacer(Modifier.size(9.dp))
-        Text(
-            text = appString(R.string.people_social_title),
-            color = SocialIvory,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-        )
-    }
-}
-
-@Composable
 private fun SocialNotificationNote() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, SocialAccent.copy(alpha = 0.50f), RoundedCornerShape(18.dp))
-            .background(Color(0x9C07303A), RoundedCornerShape(18.dp))
+            .border(1.dp, PeopleBookAccent.copy(alpha = 0.50f), RoundedCornerShape(8.dp))
+            .background(PeopleBookTint, RoundedCornerShape(8.dp))
             .padding(horizontal = 14.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -225,19 +169,20 @@ private fun SocialNotificationNote() {
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .background(SocialAccent.copy(alpha = 0.14f), CircleShape),
+                .background(PeopleBookLeaf, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Image(
                 painter = painterResource(R.drawable.ic_people_social_bell),
                 contentDescription = null,
                 modifier = Modifier.size(22.dp),
+                colorFilter = ColorFilter.tint(PeopleBookAccent),
             )
         }
         Text(
             text = appString(R.string.people_social_notification_note),
             modifier = Modifier.weight(1f),
-            color = Color.White.copy(alpha = 0.88f),
+            color = PeopleBookInk,
             style = MaterialTheme.typography.bodyMedium,
             lineHeight = 20.sp,
         )
@@ -250,18 +195,10 @@ private fun SocialTimeSlot(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(17.dp)
-    val borderColor = if (selected) SocialAccent else Color(0xFF2A4A63)
-    val container = if (selected) {
-        Brush.horizontalGradient(
-            listOf(
-                Color(0xD10B4A56),
-                Color(0xCB0A3547),
-            ),
-        )
-    } else {
-        Brush.horizontalGradient(listOf(SocialRow, SocialRow))
-    }
+    val shape = RoundedCornerShape(6.dp)
+    val borderColor = if (selected) PeopleBookAccent else PeopleBookRule
+    val container = if (selected) PeopleBookTint else PeopleBookLeaf
+
 
     Row(
         modifier = Modifier
@@ -272,14 +209,14 @@ private fun SocialTimeSlot(
                 color = borderColor,
                 shape = shape,
             )
-            .clickable(onClick = onClick)
+            .selectable(selected = selected, role = Role.Checkbox, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 15.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = slot.time,
             modifier = Modifier.weight(1f),
-            color = SocialIvory,
+            color = PeopleBookInk,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
         )
@@ -293,13 +230,14 @@ private fun SocialTimeSlot(
                 painter = painterResource(R.drawable.ic_people_social_group),
                 contentDescription = null,
                 modifier = Modifier.size(21.dp),
+                colorFilter = ColorFilter.tint(PeopleBookAccent),
             )
             Text(
                 text = appString(
                     R.string.people_social_people_count,
                     slot.people + if (selected) 1 else 0,
                 ),
-                color = Color(0xFFB9D8FF),
+                color = PeopleBookAccent,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
             )
@@ -311,12 +249,12 @@ private fun SocialTimeSlot(
             modifier = Modifier
                 .size(32.dp)
                 .background(
-                    if (selected) SocialAccent else Color.Transparent,
+                    if (selected) PeopleBookAccent else Color.Transparent,
                     CircleShape,
                 )
                 .border(
                     1.5.dp,
-                    if (selected) SocialAccent else Color(0xFF7E9DB4),
+                    if (selected) PeopleBookAccent else PeopleBookRule,
                     CircleShape,
                 ),
             contentAlignment = Alignment.Center,
@@ -326,6 +264,7 @@ private fun SocialTimeSlot(
                     painter = painterResource(R.drawable.ic_people_social_check),
                     contentDescription = appString(R.string.people_social_selected),
                     modifier = Modifier.size(19.dp),
+                    colorFilter = ColorFilter.tint(PeopleBookLeaf),
                 )
             }
         }

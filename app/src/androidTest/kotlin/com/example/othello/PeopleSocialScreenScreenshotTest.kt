@@ -10,6 +10,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -48,8 +50,8 @@ class PeopleSocialScreenScreenshotTest {
 
         composeRule.onNodeWithText(localizedContext.getString(R.string.people_social_title)).assertIsDisplayed()
         composeRule.onNodeWithText(localizedContext.getString(R.string.people_social_prompt)).assertIsDisplayed()
-        composeRule.onNodeWithText("20:00 - 20:30").assertHasClickAction().performClick()
-        composeRule.onNodeWithText("20:30 - 21:00").assertHasClickAction().performClick()
+        composeRule.onNodeWithText("20:00 - 20:30").assertHasClickAction().assertIsNotSelected().performClick().assertIsSelected()
+        composeRule.onNodeWithText("20:30 - 21:00").assertHasClickAction().assertIsNotSelected().performClick().assertIsSelected()
 
         composeRule.waitForIdle()
         val bitmap = awaitVisibleSocialScreen()
@@ -65,17 +67,12 @@ class PeopleSocialScreenScreenshotTest {
         do {
             composeRule.waitForIdle()
             val frame = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
-            val pixel = frame.getPixel(frame.width / 2, frame.height / 2)
-            val brightness = (
-                android.graphics.Color.red(pixel) +
-                    android.graphics.Color.green(pixel) +
-                    android.graphics.Color.blue(pixel)
-                ) / 3
-            if (brightness < 90) return frame
+            val pixel = frame.getPixel(5, frame.height / 2)
+            if (pixel == android.graphics.Color.rgb(247, 243, 234)) return frame
             frame.recycle()
             Thread.sleep(250)
         } while (SystemClock.uptimeMillis() < deadline)
-        throw AssertionError("PeopleSocialScreen background was not visible before capture")
+        throw AssertionError("PeopleSocialScreen paper background was not visible before capture")
     }
 
     private fun saveScreenshot(context: android.content.Context, bitmap: Bitmap, name: String) {

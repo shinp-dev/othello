@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -20,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -36,14 +38,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.othello.designsystem.ChanrivaColors
-import com.example.othello.designsystem.ChanrivaScreenHeader
 import com.example.othello.designsystem.ChanrivaSpacing
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -70,12 +69,6 @@ private const val MAX_STANDARD_REAL_EVENT_COUNT = 500
 private const val MAX_STANDARD_REAL_EVENT_TEXT_LENGTH = 160
 private const val MAX_STANDARD_REAL_EVENT_URL_LENGTH = 2_048
 private const val STANDARD_REAL_EVENT_PREVIEW_COUNT = 4
-
-private val RealEventGold = Color(0xFFC59A54)
-private val RealEventGoldMuted = Color(0xFF765D37)
-private val RealEventGreen = Color(0xFF0B1715)
-private val RealEventGreenElevated = Color(0xFF10221E)
-private val RealEventRed = Color(0xFFD93C43)
 
 internal data class StandardRealEvent(
     val prefectureCode: String,
@@ -268,36 +261,19 @@ internal fun StandardRealEventScreen(
     onBack: () -> Unit,
     onRetry: () -> Unit,
 ) {
+    PeopleBookSystemBars()
     val uriHandler = LocalUriHandler.current
     var showAllEvents by remember { mutableStateOf(false) }
 
-    Surface(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding(),
-        color = ChanrivaColors.background,
-    ) {
+    Surface(modifier = Modifier.fillMaxSize(), color = PeopleBookPaper) {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            ChanrivaColors.background,
-                            RealEventGreen.copy(alpha = 0.78f),
-                            ChanrivaColors.background,
-                        ),
-                    ),
-                ),
+            modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
+
             contentPadding = PaddingValues(ChanrivaSpacing.page),
             verticalArrangement = Arrangement.spacedBy(ChanrivaSpacing.section),
         ) {
             item {
-                ChanrivaScreenHeader(
-                    title = appString(R.string.standard_real_event),
-                    onBack = onBack,
-                    backLabel = appString(R.string.back),
-                )
+                PeopleBookHeader(appString(R.string.standard_real_event), onBack)
             }
 
             when (state) {
@@ -312,7 +288,7 @@ internal fun StandardRealEventScreen(
                         Text(
                             text = appString(R.string.standard_real_event_loading),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = PeopleBookCaption,
                         )
                     }
                 }
@@ -332,9 +308,12 @@ internal fun StandardRealEventScreen(
                             Text(
                                 text = appString(R.string.standard_real_event_load_failed),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = PeopleBookCaption,
                             )
-                            Button(onClick = onRetry) {
+                            Button(
+                                onClick = onRetry,
+                                colors = ButtonDefaults.buttonColors(containerColor = PeopleBookAccent, contentColor = PeopleBookLeaf),
+                            ) {
                                 Text(appString(R.string.standard_real_event_retry))
                             }
                         }
@@ -364,7 +343,7 @@ internal fun StandardRealEventScreen(
                             Text(
                                 text = appString(R.string.standard_real_event_empty),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = PeopleBookCaption,
                             )
                         }
                     } else {
@@ -384,8 +363,8 @@ internal fun StandardRealEventScreen(
                                 OutlinedButton(
                                     onClick = { showAllEvents = !showAllEvents },
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(14.dp),
-                                    border = BorderStroke(1.dp, RealEventGold),
+                                    shape = RoundedCornerShape(8.dp),
+                                    border = BorderStroke(1.dp, PeopleBookAccent),
                                 ) {
                                     Text(
                                         text = if (showAllEvents) {
@@ -393,7 +372,7 @@ internal fun StandardRealEventScreen(
                                         } else {
                                             appString(R.string.standard_real_event_more, events.size)
                                         },
-                                        color = RealEventGold,
+                                        color = PeopleBookAccent,
                                         style = MaterialTheme.typography.labelLarge,
                                     )
                                 }
@@ -429,25 +408,25 @@ internal fun RealEventSectionHeader(
                 modifier = Modifier
                     .size(width = 3.dp, height = 28.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(RealEventRed),
+                    .background(PeopleBookAccent),
             )
             Text(
                 text = title,
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = ChanrivaColors.textPrimary,
+                color = PeopleBookInk,
             )
             trailing?.let {
                 Text(
                     text = it,
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .background(RealEventGreenElevated)
-                        .border(1.dp, RealEventGoldMuted, RoundedCornerShape(999.dp))
+                        .background(PeopleBookLeaf)
+                        .border(1.dp, PeopleBookRule, RoundedCornerShape(999.dp))
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     style = MaterialTheme.typography.labelMedium,
-                    color = RealEventGold,
+                    color = PeopleBookAccent,
                     maxLines = 2,
                 )
             }
@@ -460,7 +439,7 @@ internal fun RealEventSectionHeader(
                 text = supporting,
                 modifier = Modifier.weight(1f, fill = false),
                 style = MaterialTheme.typography.bodyMedium,
-                color = ChanrivaColors.textSecondary,
+                color = PeopleBookCaption,
             )
             Spacer(Modifier.width(8.dp))
             OthelloMiniDiscs()
@@ -476,14 +455,14 @@ private fun OthelloMiniDiscs() {
                 .size(16.dp)
                 .clip(CircleShape)
                 .background(ChanrivaColors.blackDisc)
-                .border(1.dp, RealEventGoldMuted, CircleShape),
+                .border(1.dp, PeopleBookRule, CircleShape),
         )
         Box(
             Modifier
                 .size(16.dp)
                 .clip(CircleShape)
                 .background(ChanrivaColors.whiteDisc)
-                .border(1.dp, RealEventGoldMuted, CircleShape),
+                .border(1.dp, PeopleBookRule, CircleShape),
         )
     }
 }
@@ -500,21 +479,13 @@ private fun StandardRealEventCard(
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = RealEventGreenElevated),
-        border = BorderStroke(1.dp, RealEventGoldMuted),
+        shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(containerColor = PeopleBookLeaf),
+        border = BorderStroke(1.dp, PeopleBookRule),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            RealEventGreenElevated,
-                            ChanrivaColors.surfaceElevated,
-                        ),
-                    ),
-                )
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -523,7 +494,7 @@ private fun StandardRealEventCard(
                 modifier = Modifier
                     .size(width = 3.dp, height = 54.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(RealEventRed),
+                    .background(PeopleBookAccent),
             )
             Column(
                 modifier = Modifier.width(72.dp),
@@ -532,13 +503,13 @@ private fun StandardRealEventCard(
                 Text(
                     text = year,
                     style = MaterialTheme.typography.labelSmall,
-                    color = ChanrivaColors.textSecondary,
+                    color = PeopleBookCaption,
                 )
                 Text(
                     text = monthDay,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = ChanrivaColors.textPrimary,
+                    color = PeopleBookInk,
                     maxLines = 1,
                 )
             }
@@ -550,25 +521,25 @@ private fun StandardRealEventCard(
                     text = event.prefectureName.removeSuffix("都").removeSuffix("道").removeSuffix("府").removeSuffix("県"),
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .background(ChanrivaColors.accentSoft.copy(alpha = 0.55f))
-                        .border(1.dp, RealEventRed, RoundedCornerShape(8.dp))
+                        .background(PeopleBookTint)
+                        .border(1.dp, PeopleBookAccent, RoundedCornerShape(8.dp))
                         .padding(horizontal = 8.dp, vertical = 3.dp),
                     style = MaterialTheme.typography.labelSmall,
-                    color = ChanrivaColors.accent,
+                    color = PeopleBookAccent,
                     maxLines = 1,
                 )
                 Text(
                     text = event.eventName,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = ChanrivaColors.textPrimary,
+                    color = PeopleBookInk,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = event.venueName,
                     style = MaterialTheme.typography.bodySmall,
-                    color = ChanrivaColors.textSecondary,
+                    color = PeopleBookCaption,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -576,7 +547,7 @@ private fun StandardRealEventCard(
             Text(
                 text = "›",
                 style = MaterialTheme.typography.headlineSmall,
-                color = RealEventGold,
+                color = PeopleBookAccent,
             )
         }
     }

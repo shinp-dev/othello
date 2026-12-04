@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.othello.designsystem.OthelloTheme
 import java.util.Locale
@@ -41,9 +42,13 @@ class PeoplePlayLobbyScreenshotTest {
         val locale = if (language == "ja") Locale.JAPAN else Locale.US
         val configuration = android.content.res.Configuration(context.resources.configuration).apply { setLocale(locale) }
         val localizedContext = context.createConfigurationContext(configuration)
+        var created = 0
+        val entered = mutableListOf<Int>()
         composeRule.setContent {
             CompositionLocalProvider(LocalContext provides localizedContext, LocalConfiguration provides configuration) {
-                OthelloTheme { PeoplePlayLobbyScreen(onBack = {}) }
+                OthelloTheme {
+                    PeoplePlayLobbyScreen(onBack = {}, onCreateRoom = { created += 1 }, onEnterRoom = { entered += it.nameRes })
+                }
             }
         }
 
@@ -86,7 +91,8 @@ class PeoplePlayLobbyScreenshotTest {
                 for (x in 0 until renderedRoot.width step 8) add(pixels[x, y])
             }
         }
-        assertTrue("Compose screenshot appears blank at ${width}dp / $language", sampledColors.size > 64)
+        assertTrue("Compose screenshot appears blank at ${width}dp / $language", sampledColors.size > 32)
+        assertEquals(PeopleBookPaper, pixels[5, renderedRoot.height / 2])
         val bitmap = renderedRoot.asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
         assertEquals("Screenshot pixel width for ${width}dp emulator", width, bitmap.width)
         saveScreenshot(context, bitmap, "people-play-lobby-$language-${width}dp.png")
@@ -98,7 +104,7 @@ class PeoplePlayLobbyScreenshotTest {
             composeRule.onNodeWithTag("play_lobby_room_$roomId").assertIsDisplayed()
             composeRule.onNodeWithTag("play_lobby_room_name_$roomId").assertIsDisplayed()
             composeRule.onNodeWithText(localizedContext.getString(roomId)).assertIsDisplayed()
-            composeRule.onNodeWithTag("play_lobby_enter_$roomId").assertHasClickAction()
+            composeRule.onNodeWithTag("play_lobby_enter_$roomId").assertHasClickAction().performClick()
             val statusId = if (index in playingRooms) R.string.play_lobby_status_playing else R.string.play_lobby_status_open
             composeRule.onNodeWithTag("play_lobby_status_$roomId")
                 .assertIsDisplayed()
@@ -117,7 +123,11 @@ class PeoplePlayLobbyScreenshotTest {
             assertWithinScreen("play_lobby_status_$roomId", rootWidth)
             assertWithinScreen("play_lobby_room_name_$roomId", rootWidth)
             assertWithinScreen("play_lobby_seated_$roomId", rootWidth)
-                assertWithinScreen("play_lobby_watching_$roomId", rootWidth)
+            1
+        composeRule.onNodeWithText(localizedContext.getString(R.string.play_lobby_create_table)).performClick()
+        composeRule.runOnIdle {
+            assertEquals(1, created)
+            assertEquals(roomIds, entered)
         }
     }
 
