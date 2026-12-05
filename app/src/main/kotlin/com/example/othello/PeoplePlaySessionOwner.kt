@@ -15,6 +15,7 @@ internal data class PeoplePlayLobbyState(
     val isRefreshing: Boolean = false,
     val isOpeningRoom: Boolean = false,
     val errorCode: String? = null,
+    val lobbyOthers: Int? = null,
 )
 
 /** Visibility and app foreground jointly control the single lobby polling job. */
@@ -29,9 +30,11 @@ internal class PeoplePlayLobbyController(
     private val refreshMutex = Mutex()
     private var visible = false
     private var foreground = false
+    private var inLobby = true
     private var pollingJob: Job? = null
 
-    fun setLifecycle(isVisible: Boolean, isForeground: Boolean) {
+    fun setLifecycle(isVisible: Boolean, isForeground: Boolean, reportLobbyPresence: Boolean = true) {
+        inLobby = reportLobbyPresence
         visible = isVisible
         foreground = isForeground
         val shouldPoll = visible && foreground
@@ -78,16 +81,16 @@ internal class PeoplePlayLobbyController(
         try {
             val token = accessToken()?.takeIf(String::isNotBlank)
                 ?: throw PeoplePlayLobbyException("AUTH_REQUIRED")
-            val rooms = repository.listRooms(token)
-            mutableState.value = mutableState.value.copy(rooms = rooms, isRefreshing = false)
+            val overview = repository.lobbyOverview(token, inLobby)
+            mutableState.value = mutableState.value.copy(rooms = overview.rooms, lobbyOthers = overview.lobbyOthers, isRefreshing = false, errorCode = null)
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             mutableState.value = mutableState.value.copy(isRefreshing = false)
             throw cancelled
         } catch (failure: PeoplePlayLobbyException) {
-            mutableState.value = mutableState.value.copy(isRefreshing = false, errorCode = failure.code)
+            mutableState.value = mutableState.value.copy(isRefreshing = false, lobbyOthers = null, errorCode = failure.code)
         } catch (failure: Throwable) {
             val code = (failure as? PeoplePlayHttpException)?.errorCode ?: "CONNECTION_FAILED"
-            mutableState.value = mutableState.value.copy(isRefreshing = false, errorCode = code)
+            mutableState.value = mutableState.value.copy(isRefreshing = false, lobbyOthers = null, errorCode = code)
         }
     }
 }
