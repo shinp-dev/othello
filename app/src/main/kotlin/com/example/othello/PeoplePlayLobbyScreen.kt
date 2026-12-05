@@ -95,6 +95,9 @@ internal fun PeoplePlayLobbyScreen(
     rooms: List<PeoplePlayLobbyRoom> = samplePeoplePlayLobbyRooms(),
     onCreateRoom: () -> Unit = {},
     isOpeningRoom: Boolean = false,
+    lobbyOthers: Int? = null,
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
 ) {
     PeopleBookSystemBars()
     Column(
@@ -117,6 +120,16 @@ internal fun PeoplePlayLobbyScreen(
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.testTag("play_lobby_supporting"),
         )
+        Row(
+            Modifier.fillMaxWidth().background(PeopleBookTint, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(lobbyPresenceLabel(lobbyOthers), color = PeopleBookAccent, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f).testTag("play_lobby_presence"))
+            androidx.compose.material3.TextButton(onClick = onRefresh, enabled = !isRefreshing) {
+                Text(appString(R.string.people_lobby_refresh), color = PeopleBookAccent)
+            }
+        }
         Button(
             onClick = onCreateRoom,
             enabled = !isOpeningRoom,
@@ -135,15 +148,19 @@ internal fun PeoplePlayLobbyScreen(
             contentPadding = PaddingValues(bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp),
         ) {
+            if (rooms.isEmpty()) item {
+                Text(appString(R.string.people_lobby_empty), color = PeopleBookCaption,
+                    modifier = Modifier.padding(12.dp))
+            }
             items(rooms, key = { it.roomId ?: "preview-${it.nameRes}" }) { room ->
-                LobbyRoomCard(room = room, onEnterRoom = onEnterRoom)
+                LobbyRoomCard(room = room, onEnterRoom = onEnterRoom, enabled = !isOpeningRoom)
             }
         }
     }
 }
 
 @Composable
-private fun LobbyRoomCard(room: PeoplePlayLobbyRoom, onEnterRoom: (PeoplePlayLobbyRoom) -> Unit) {
+private fun LobbyRoomCard(room: PeoplePlayLobbyRoom, onEnterRoom: (PeoplePlayLobbyRoom) -> Unit, enabled: Boolean) {
     val cardShape = RoundedCornerShape(8.dp)
     Column(
         modifier = Modifier
@@ -167,7 +184,12 @@ private fun LobbyRoomCard(room: PeoplePlayLobbyRoom, onEnterRoom: (PeoplePlayLob
                 modifier = Modifier.weight(1f).testTag("play_lobby_room_name_${room.nameRes}"),
             )
             Text(
-                text = appString(if (room.isPlaying) R.string.play_lobby_status_playing else R.string.play_lobby_status_open),
+                text = appString(when {
+                    room.isPlaying -> R.string.play_lobby_status_playing
+                    room.seatedPlayers == 1 -> R.string.people_room_waiting
+                    room.seatedPlayers == 0 -> R.string.people_room_empty_seat
+                    else -> R.string.play_lobby_status_open
+                }),
                 color = PeopleBookAccent,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
@@ -211,6 +233,7 @@ private fun LobbyRoomCard(room: PeoplePlayLobbyRoom, onEnterRoom: (PeoplePlayLob
             }
             OutlinedButton(
                 onClick = { onEnterRoom(room) },
+                enabled = enabled,
                 modifier = Modifier.testTag("play_lobby_enter_${room.nameRes}"),
                 shape = RoundedCornerShape(8.dp),
                 border = BorderStroke(1.dp, PeopleBookAccent),
@@ -222,3 +245,8 @@ private fun LobbyRoomCard(room: PeoplePlayLobbyRoom, onEnterRoom: (PeoplePlayLob
         }
     }
 }
+
+@Composable
+internal fun lobbyPresenceLabel(count: Int?): String =
+    if (count == null) appString(R.string.people_presence_unknown)
+    else appString(R.string.people_lobby_others, count)
