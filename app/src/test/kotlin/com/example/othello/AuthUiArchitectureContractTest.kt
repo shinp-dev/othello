@@ -77,7 +77,7 @@ class AuthUiArchitectureContractTest {
         assertFalse("ログイン済み" in deepEnjoyScreen)
         assertFalse("ログアウト" in deepEnjoyScreen)
         assertFalse("レート" in deepEnjoyScreen)
-        assertTrue("R.string.play_online" in deepEnjoyScreen)
+        assertFalse("R.string.play_online" in deepEnjoyScreen)
         assertTrue("R.string.two_player_match" in deepEnjoyScreen)
         assertTrue("R.string.play_against_ai" in deepEnjoyScreen)
         assertTrue("R.string.position_review" in deepEnjoyScreen)
@@ -100,10 +100,9 @@ class AuthUiArchitectureContractTest {
         assertFalse("ログインが必要" in topLevelScreens)
         assertFalse("ログインが必要" in analysisScreens)
         assertFalse("ログインするとオンライン棋譜" in betaScreens)
-        assertTrue("userId: String" in betaScreens)
-        assertTrue("repository: GameRecordRepository" in betaScreens)
-        assertTrue("matchmaking?.reset()" in sessionOwner)
-        assertTrue("leaveCoordinator()" in sessionOwner)
+        assertFalse("repository: GameRecordRepository" in betaScreens)
+        assertTrue("peoplePlaySession?.closeForSignOut()" in sessionOwner)
+        assertFalse("leaveCoordinator()" in sessionOwner)
         assertTrue("onAuthenticatedSessionEnding" in sessionOwner)
     }
 
@@ -118,7 +117,7 @@ class AuthUiArchitectureContractTest {
         assertFalse("AppDestination.SETTINGS" in topLevelBody)
         assertFalse("AppDestination.MORE" in topLevelBody)
         assertFalse("ChanrivaBottomNavigation(" in mainActivity.substringAfter("private fun AuthenticatedApp(")
-            .substringBefore("@Composable\nprivate fun OnlineMatchScreen"))
+            .substringBefore("private fun LocalMatchScreen("))
         assertFalse("LOGIN" in navigation)
     }
 }

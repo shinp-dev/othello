@@ -143,6 +143,8 @@ internal fun AuthenticatedModeRoute(
     userId: String,
     playProfileFlow: PlayProfileSelectionFlow? = null,
     peoplePlaySession: PeoplePlaySessionOwner? = null,
+    standardBootstrapOverride: StandardBootstrapController? = null,
+    photobookCoverSource: PhotobookCoverSource = OpponentPhotobookMedia,
     advancedContent: @Composable (onSwitchMode: () -> Unit) -> Unit,
 ) {
     var destination by rememberSaveable(userId) {
@@ -339,7 +341,9 @@ internal fun AuthenticatedModeRoute(
             onEvents = {
                 if (!profileOperationBusy) destination = AuthenticatedModeDestination.STANDARD_REAL_EVENT
             },
-            onCommunity = { enterPeopleDestination(AuthenticatedModeDestination.PEOPLE_SOCIAL) },
+            onCommunity = {
+                if (!profileOperationBusy) destination = AuthenticatedModeDestination.PEOPLE_SOCIAL
+            },
         )
         AuthenticatedModeDestination.PEOPLE_NAME_SELECTION -> ChanrivaNameSelectionScreen(
             candidates = nameCandidates,
@@ -419,11 +423,28 @@ internal fun AuthenticatedModeRoute(
         else -> StandardBootstrapRoute(
             userId = userId,
             onBack = { destination = AuthenticatedModeDestination.MODE_SELECTION },
+            bootstrapOverride = standardBootstrapOverride,
+            loadingContent = { state, retry ->
+                if (destination == AuthenticatedModeDestination.STANDARD_HOME) {
+                    StandardPhotobookEntryPlaceholder(
+                        state = state,
+                        onBack = { destination = AuthenticatedModeDestination.MODE_SELECTION },
+                        onRetry = retry,
+                    )
+                } else {
+                    StandardBootstrapPlaceholder(
+                        state = state,
+                        onBack = { destination = AuthenticatedModeDestination.MODE_SELECTION },
+                        onRetry = retry,
+                    )
+                }
+            },
         ) { content, opponents, aiState, onRetryAi ->
             when (destination) {
                 AuthenticatedModeDestination.STANDARD_HOME -> StandardHomeScreen(
                     initialPackId = selectedPackId,
                     opponents = opponents,
+                    coverSource = photobookCoverSource,
                     onPackSelected = { selectedPackId = it; destination = AuthenticatedModeDestination.STANDARD_AI },
                     onWinningTips = { destination = AuthenticatedModeDestination.STANDARD_WINNING_TIPS },
                 )
@@ -489,8 +510,9 @@ internal fun StandardHomeScreen(
     onWinningTips: () -> Unit,
     initialPackId: String? = null,
     loadRemoteCovers: Boolean = true,
+    coverSource: PhotobookCoverSource = OpponentPhotobookMedia,
 ) {
-    StandardPhotobook(opponents, onPackSelected, onWinningTips, initialPackId, loadRemoteCovers)
+    StandardPhotobook(opponents, onPackSelected, onWinningTips, initialPackId, loadRemoteCovers, coverSource)
 }
 
 @Composable

@@ -1,48 +1,31 @@
 package com.example.othello
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-private val DetailGold = Color(0xFFE9C879)
-private val DetailIvory = Color(0xFFFFF4DE)
-private val DetailNavy = Color(0xED061522)
 
 @Composable
 internal fun StandardWinningTipDetailScreen(
@@ -53,258 +36,151 @@ internal fun StandardWinningTipDetailScreen(
 ) {
     val tip = standardWinningTips[tipIndex]
     val screenWidth = LocalConfiguration.current.screenWidthDp
-    val compactSpacing = screenWidth <= 320
     val boardMaxSize = when {
-        screenWidth <= 320 -> 260.dp
-        screenWidth <= 360 -> 280.dp
-        else -> 300.dp
+        screenWidth <= 320 -> 230.dp
+        screenWidth <= 360 -> 254.dp
+        else -> 278.dp
     }
-    Box(Modifier.fillMaxSize()) {
-        Image(
-            painter = painterResource(R.drawable.winning_tip_detail_bg),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop,
-        )
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    0f to Color(0xA605101C),
-                    0.32f to Color(0x72050F1B),
-                    0.68f to Color(0xAA04101B),
-                    1f to Color(0xD9040D18),
-                ),
-            ),
-        )
-
+    Box(Modifier.fillMaxSize().background(TipsPaper), contentAlignment = Alignment.TopCenter) {
         Column(
-            modifier = Modifier.fillMaxSize().statusBarsPadding(),
-            verticalArrangement = Arrangement.Bottom,
+            Modifier.widthIn(max = 560.dp).fillMaxSize().statusBarsPadding().navigationBarsPadding()
+                .testTag("winning-tips-paper-detail"),
         ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f, fill = true)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 14.dp)
-                .padding(top = 4.dp, bottom = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(if (compactSpacing) 3.dp else 4.dp),
-            ) {
-                DetailHeader(
-                    index = tipIndex + 1,
-                    count = standardWinningTips.size,
-                    tier = appString(tip.tier.titleRes),
-                    onBack = onBack,
-                )
-                Text(
-                    text = appString(tip.titleRes),
-                    modifier = Modifier.fillMaxWidth().semantics { heading() },
-                    color = DetailIvory,
-                    fontSize = 24.sp,
-                    lineHeight = 29.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = appString(tip.leadRes),
-                    modifier = Modifier.fillMaxWidth(),
-                    color = DetailIvory.copy(alpha = 0.94f),
-                    fontSize = 16.sp,
-                    lineHeight = 23.sp,
-                )
+            key(tip.id) {
+                Column(
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())
+                        .padding(horizontal = 17.dp, vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween) {
+                        WinningTipsBack(onBack)
+                        Text(appString(tip.tier.titleRes), color = TipsMuted, fontSize = 13.sp)
+                        Text(appString(R.string.standard_winning_tips_progress, tipIndex + 1, standardWinningTips.size),
+                            color = TipsMuted, fontSize = 13.sp)
+                    }
+                    Text(
+                        text = appString(tip.titleRes),
+                        modifier = Modifier.fillMaxWidth().semantics { heading() },
+                        color = TipsInk, fontSize = 26.sp, lineHeight = 32.sp,
+                        fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
+                    )
 
-                StandardTipBoard(
-                    example = tip.boardExample,
-                    modifier = Modifier.widthIn(max = boardMaxSize).fillMaxWidth().align(Alignment.CenterHorizontally),
-                )
+                    val boardModifier = Modifier.widthIn(max = boardMaxSize).fillMaxWidth()
+                        .align(Alignment.CenterHorizontally)
+                    if (tip.id == TakeLessWinningTipId) {
+                        DetailTakeLessComparison(tip, boardModifier)
+                    } else {
+                        WinningTipsExampleDiagram(example = tip.boardExample, modifier = boardModifier)
+                        DetailBoardCaption(appString(tip.boardCaptionRes))
+                    }
 
-                DetailBoardCaption(text = appString(tip.boardCaptionRes))
-                Text(
-                    text = appString(tip.bodyRes),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 3.dp),
-                    color = DetailIvory.copy(alpha = 0.96f),
-                    fontSize = 15.sp,
-                    lineHeight = 21.sp,
-                )
-                DetailTakeaway(text = appString(tip.takeawayRes))
+                    Text(appString(tip.leadRes), color = TipsInk, fontSize = 15.sp,
+                        lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
+                    Text(appString(tip.bodyRes), color = TipsInk, fontSize = 14.sp, lineHeight = 21.sp)
+                    DetailTakeaway(appString(tip.takeawayRes))
+                }
             }
-            DetailNavigation(
-                previousLabel = appString(R.string.standard_winning_tips_previous),
-                nextLabel = appString(R.string.standard_winning_tips_next),
-                previousEnabled = tipIndex > 0,
-                nextEnabled = tipIndex < standardWinningTips.lastIndex,
-                onPrevious = onPrevious,
-                onNext = onNext,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                val previous = appString(R.string.standard_winning_tips_previous)
+                val next = appString(R.string.standard_winning_tips_next)
+                TipsPageButton("‹  " + previous, Modifier.weight(1f), tipIndex > 0,
+                    accessibilityLabel = previous, onClick = onPrevious)
+                TipsPageButton(next + "  ›", Modifier.weight(1f), tipIndex < standardWinningTips.lastIndex,
+                    accessibilityLabel = next, onClick = onNext)
+            }
         }
     }
 }
 
 @Composable
-private fun DetailHeader(index: Int, count: Int, tier: String, onBack: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(24.dp))
-                .background(DetailNavy)
-                .border(1.dp, DetailGold.copy(alpha = 0.88f), RoundedCornerShape(24.dp))
-                .clickable(role = Role.Button, onClick = onBack)
-                .padding(horizontal = 12.dp, vertical = 5.dp),
-        ) {
-            Text("‹  ${appString(R.string.back)}", color = DetailIvory, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(3.dp).height(22.dp).background(Color(0xFFD64D65), RoundedCornerShape(2.dp)))
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = appString(R.string.standard_winning_tips_title),
-                color = DetailIvory,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+private fun ColumnScope.DetailTakeLessComparison(tip: StandardWinningTip, boardModifier: Modifier) {
+    var selectedMove by rememberSaveable { mutableStateOf<TakeLessTipMove?>(null) }
+    val comparison = remember(tip.boardExample.moves) { takeLessTipComparison(tip.boardExample.moves) }
+    val result = selectedMove?.let(comparison::getValue)
+
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TakeLessTipMove.entries.forEach { move ->
+            val label = appString(
+                when (move) {
+                    TakeLessTipMove.MANY -> R.string.standard_winning_tips_compare_many
+                    TakeLessTipMove.FEW -> R.string.standard_winning_tips_compare_few
+                },
             )
+            TipsPageButton(label, Modifier.weight(1f).testTag("winning-tips-compare-${move.name.lowercase()}"),
+                selectedMove = selectedMove == move, onClick = { selectedMove = move })
         }
     }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
-    ) {
-        Text(
-            text = appString(R.string.standard_winning_tips_progress, index, count),
-            color = DetailIvory,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
-        )
-        Box(
-            Modifier
-                .clip(RoundedCornerShape(18.dp))
-                .background(Color(0xC9341729))
-                .border(1.dp, Color(0xFFCE8D83), RoundedCornerShape(18.dp))
-                .padding(horizontal = 12.dp, vertical = 3.dp),
-        ) {
-            Text(tier, color = DetailIvory, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    if (result == null) {
+        WinningTipsExampleDiagram(example = tip.boardExample, modifier = boardModifier)
+        DetailBoardCaption(appString(tip.boardCaptionRes))
+    } else {
+        val nextMoves = result.state.legalMoves
+        val markers = buildList {
+            add(LessonBoardMarker(standardTipPosition(result.move.notation), LessonMark.FRAME))
+            nextMoves.forEach { add(LessonBoardMarker(it, LessonMark.DOT)) }
         }
+        val status = appString(R.string.standard_winning_tips_compare_result, result.flipped.size, nextMoves.size)
+        WinningTipsBoardDiagram(board = result.state.board, markers = markers, modifier = boardModifier)
+        Text(status, Modifier.fillMaxWidth().testTag("winning-tips-compare-result"),
+            color = TipsInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        DetailBoardCaption(appString(R.string.standard_winning_tips_compare_legend))
     }
 }
 
 @Composable
 private fun DetailBoardCaption(text: String) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xE4081623))
-            .border(1.dp, DetailGold.copy(alpha = 0.58f), RoundedCornerShape(12.dp))
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        text.split('\n').forEach { line ->
-            Text(line, color = DetailIvory, fontSize = 13.sp, lineHeight = 18.sp, textAlign = TextAlign.Start)
-        }
-    }
+    Text(
+        text = text,
+        modifier = Modifier.fillMaxWidth().background(TipsInset, RoundedCornerShape(7.dp))
+            .padding(horizontal = 11.dp, vertical = 7.dp),
+        color = TipsMuted, fontSize = 13.sp, lineHeight = 19.sp, textAlign = TextAlign.Start,
+    )
 }
 
 @Composable
 private fun DetailTakeaway(text: String) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(15.dp))
-            .background(
-                Brush.verticalGradient(listOf(Color(0xE7441828), Color(0xF2251020))),
-            )
-            .border(1.dp, DetailGold, RoundedCornerShape(15.dp))
-            .padding(horizontal = 13.dp, vertical = 7.dp),
+        modifier = Modifier.fillMaxWidth().border(1.dp, TipsRule, RoundedCornerShape(7.dp))
+            .padding(horizontal = 11.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("✦", color = DetailGold, fontSize = 18.sp)
-            Text(
-                text = appString(R.string.standard_winning_tips_takeaway_label),
-                color = DetailGold,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-        Text(text, color = DetailIvory, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold)
+        Text(appString(R.string.standard_winning_tips_takeaway_label),
+            color = TipsMuted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(text, color = TipsInk, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
 @Composable
-private fun DetailNavigation(
-    previousLabel: String,
-    nextLabel: String,
-    previousEnabled: Boolean,
-    nextEnabled: Boolean,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        NavigationButton(
-            label = previousLabel,
-            enabled = previousEnabled,
-            primary = false,
-            modifier = Modifier.weight(1f),
-            onClick = onPrevious,
-        )
-        NavigationButton(
-            label = nextLabel,
-            enabled = nextEnabled,
-            primary = true,
-            trailingChevron = true,
-            modifier = Modifier.weight(1f),
-            onClick = onNext,
-        )
-    }
-}
-
-@Composable
-private fun NavigationButton(
+private fun TipsPageButton(
     label: String,
-    enabled: Boolean,
-    primary: Boolean,
-    trailingChevron: Boolean = false,
     modifier: Modifier,
+    enabled: Boolean = true,
+    accessibilityLabel: String? = null,
+    selectedMove: Boolean? = null,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(8.dp)
+    val isSelected = selectedMove == true
     Box(
-        modifier = modifier
-            .height(48.dp)
-            .clip(shape)
-            .background(
-                if (primary) Brush.verticalGradient(listOf(Color(0xFF9D2639), Color(0xFF651927)))
-                else Brush.verticalGradient(listOf(Color(0xED081A2A), Color(0xF0061320))),
-            )
-            .border(1.dp, DetailGold.copy(alpha = if (primary) 0.96f else 0.78f), shape)
-            .semantics { contentDescription = label }
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        modifier = modifier.heightIn(min = 48.dp).clip(shape)
+            .background(if (isSelected) TipsInk else TipsInset)
+            .border(1.dp, if (isSelected) TipsInk else TipsRule, shape)
+            .semantics {
+                if (accessibilityLabel != null) contentDescription = accessibilityLabel
+                if (selectedMove != null) selected = selectedMove
+            }
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 5.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            if (!trailingChevron) Text("‹", color = DetailIvory, fontSize = 20.sp)
-            Text(
-                text = label,
-                color = if (enabled) DetailIvory else DetailIvory.copy(alpha = 0.42f),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (trailingChevron) Text("›", color = DetailIvory, fontSize = 20.sp)
-        }
+        Text(label, color = when {
+            isSelected -> TipsPaper
+            enabled -> TipsInk
+            else -> Color(0xFF777361)
+        }, fontSize = 14.sp, lineHeight = 19.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
     }
 }

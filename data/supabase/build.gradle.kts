@@ -122,18 +122,10 @@ tasks.matching { it.name == "preReleaseBuild" }.configureEach {
 
 dependencies {
     implementation(project(":core:auth"))
-    implementation(project(":core:network"))
-    implementation(project(":core:game"))
-    implementation(project(":feature:matchmaking"))
-    implementation(project(":feature:match"))
     implementation(project(":feature:profile"))
-    implementation(project(":feature:records"))
-    implementation(project(":feature:research"))
     implementation(platform("io.github.jan-tennert.supabase:bom:3.6.0"))
     implementation("io.github.jan-tennert.supabase:auth-kt")
     implementation("io.github.jan-tennert.supabase:postgrest-kt")
-    implementation("io.github.jan-tennert.supabase:realtime-kt")
-    // Supabase Realtime requires a WebSocket-capable Ktor engine; AndroidEngine has none.
     implementation("io.ktor:ktor-client-okhttp:3.2.3")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")

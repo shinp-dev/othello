@@ -8,11 +8,11 @@ class ReviewNavigationUiContractTest {
     private val betaScreens = File("src/main/kotlin/com/example/othello/BetaScreens.kt").readText()
 
     @Test
-    fun bothReviewScreensBindEveryNavigationButtonToSessionState() {
-        assertEquals(2, betaScreens.countOccurrences("enabled = navigation.canGoToFirst"))
-        assertEquals(2, betaScreens.countOccurrences("enabled = navigation.canGoToPrevious"))
-        assertEquals(2, betaScreens.countOccurrences("enabled = navigation.canGoToNext"))
-        assertEquals(2, betaScreens.countOccurrences("enabled = navigation.canGoToLast"))
+    fun localReviewBindsEveryNavigationButtonToSessionState() {
+        assertEquals(1, betaScreens.countOccurrences("enabled = navigation.canGoToFirst"))
+        assertEquals(1, betaScreens.countOccurrences("enabled = navigation.canGoToPrevious"))
+        assertEquals(1, betaScreens.countOccurrences("enabled = navigation.canGoToNext"))
+        assertEquals(1, betaScreens.countOccurrences("enabled = navigation.canGoToLast"))
     }
 
     private fun String.countOccurrences(value: String): Int =

@@ -16,16 +16,11 @@ class AppNavigationTest {
 
     @Test
     fun deepFeatureScreensReturnToTheMergedHome() {
-        assertEquals(AppDestination.PLAY, backDestination(AppDestination.ONLINE_RECORDS))
         assertEquals(AppDestination.PLAY, backDestination(AppDestination.OFFLINE_RECORDS))
         assertEquals(AppDestination.PLAY, backDestination(AppDestination.POSITION_REVIEW_HOME))
         assertEquals(AppDestination.PLAY, backDestination(AppDestination.THEORY_EXPLORATION))
         assertEquals(AppDestination.POSITION_REVIEW_HOME, backDestination(AppDestination.POSITION_REVIEW_INPUT))
         assertEquals(AppDestination.POSITION_REVIEW_HOME, backDestination(AppDestination.POSITION_REVIEW))
-        assertEquals(
-            AppDestination.ONLINE_RECORDS,
-            backDestination(AppDestination.REVIEW, reviewParent = AppDestination.ONLINE_RECORDS),
-        )
         assertEquals(
             AppDestination.OFFLINE_RECORDS,
             backDestination(AppDestination.REVIEW, reviewParent = AppDestination.OFFLINE_RECORDS),
@@ -33,15 +28,6 @@ class AppNavigationTest {
         assertEquals(AppDestination.PLAY, backDestination(AppDestination.MATCH_SETTINGS))
         assertEquals(AppDestination.PLAY, backDestination(AppDestination.REVIEW_SETTINGS))
         assertEquals(AppDestination.PLAY, backDestination(AppDestination.COMMON_SETTINGS))
-        assertEquals(AppDestination.PLAY, backDestination(AppDestination.RESEARCH_SETTINGS))
-        assertEquals(
-            AppDestination.RESEARCH_INFO,
-            backDestination(
-                AppDestination.RESEARCH_SETTINGS,
-                researchSettingsParent = AppDestination.RESEARCH_INFO,
-            ),
-        )
-        assertEquals(AppDestination.MORE, backDestination(AppDestination.RESEARCH_INFO))
         assertEquals(AppDestination.MORE, backDestination(AppDestination.ACCOUNT))
         assertEquals(AppDestination.ACCOUNT, backDestination(AppDestination.ACCOUNT_DELETION))
         assertEquals(AppDestination.MORE, backDestination(AppDestination.ABOUT))

@@ -28,7 +28,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,10 +47,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import com.example.othello.auth.UserSession
 import com.example.othello.analysis.edax.EdaxDataManager
 import com.example.othello.analysis.edax.EdaxSettingsStore
@@ -61,33 +56,23 @@ import com.example.othello.designsystem.OthelloTheme
 import com.example.othello.designsystem.ChanrivaColors
 import com.example.othello.designsystem.ChanrivaDangerButton
 import com.example.othello.designsystem.ChanrivaNavigationRow
-import com.example.othello.designsystem.ChanrivaScreenHeader
 import com.example.othello.designsystem.ChanrivaSpacing
 import com.example.othello.game.Disc
 import com.example.othello.game.Position
 import com.example.othello.match.LocalMatchController
 import com.example.othello.match.LocalMatchMode
 import com.example.othello.match.LocalMatchViewState
-import com.example.othello.match.OnlineMatchController
-import com.example.othello.match.OnlineMatchViewState
-import com.example.othello.match.TimeWarningTracker
-import com.example.othello.matchmaking.MatchmakingStatus
-import com.example.othello.records.FinishReason
-import com.example.othello.records.GameRecord
 import com.example.othello.review.ReviewInput
 import com.example.othello.review.ReviewSession
 import com.example.othello.review.PositionReviewRecord
 import com.example.othello.review.PositionReviewSession
 import java.util.UUID
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.CancellationException
 
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val launchOptions = debugLaunchOptions(intent)
         setContent {
             OthelloTheme {
                 Box(Modifier.fillMaxSize()) {
@@ -97,7 +82,7 @@ class MainActivity : AppCompatActivity() {
                             .windowInsetsTopHeight(WindowInsets.statusBars)
                             .background(MaterialTheme.colorScheme.background),
                     )
-                    OthelloApp(launchOptions.autoPlay, launchOptions.timeControlMillis, launchOptions.showDiagnostics)
+                    OthelloApp()
                 }
             }
         }
@@ -113,25 +98,16 @@ private data class PositionReviewWorkspace(
 
 @Composable
 private fun OthelloApp(
-    debugAutoPlay: Boolean,
-    debugTimeControlMillis: Long?,
-    showDiagnostics: Boolean,
     versionGateOwner: VersionGateViewModel = viewModel(),
 ) {
     VersionGate(versionGateOwner) {
         AuthenticatedRoot(
-            debugAutoPlay = debugAutoPlay,
-            debugTimeControlMillis = debugTimeControlMillis,
-            showDiagnostics = showDiagnostics,
         )
     }
 }
 
 @Composable
 private fun AuthenticatedRoot(
-    debugAutoPlay: Boolean,
-    debugTimeControlMillis: Long?,
-    showDiagnostics: Boolean,
     sessionOwner: OnlineSessionViewModel = viewModel(),
 ) {
     AuthGate(sessionOwner) { session ->
@@ -148,9 +124,6 @@ private fun AuthenticatedRoot(
             peoplePlaySession = sessionOwner.peoplePlaySession,
         ) { onSwitchMode ->
             AuthenticatedApp(
-                debugAutoPlay = debugAutoPlay,
-                debugTimeControlMillis = debugTimeControlMillis,
-                showDiagnostics = showDiagnostics,
                 sessionOwner = sessionOwner,
                 session = session,
                 onSwitchMode = onSwitchMode,
@@ -161,9 +134,6 @@ private fun AuthenticatedRoot(
 
 @Composable
 private fun AuthenticatedApp(
-    debugAutoPlay: Boolean,
-    debugTimeControlMillis: Long?,
-    showDiagnostics: Boolean,
     sessionOwner: OnlineSessionViewModel,
     session: UserSession,
     onSwitchMode: () -> Unit,
@@ -194,82 +164,18 @@ private fun AuthenticatedApp(
     var positionReviewWorkspace by remember { mutableStateOf<PositionReviewWorkspace?>(null) }
     var commonSettingsBackDestination by remember { mutableStateOf(AppDestination.PLAY) }
     var reviewBackDestination by remember { mutableStateOf(AppDestination.PLAY) }
-    var researchSettingsBackDestination by remember { mutableStateOf(AppDestination.PLAY) }
     val scope = rememberCoroutineScope()
-    val lifecycleOwner = LocalLifecycleOwner.current
     val component = requireNotNull(sessionOwner.component) { "Authenticated app requires Supabase component" }
-    val matchmaking = requireNotNull(sessionOwner.matchmaking) { "Authenticated app requires matchmaking controller" }
-    var matchmakingState by remember { mutableStateOf(matchmaking.state) }
-    var p2pCoordinator by remember(sessionOwner) { mutableStateOf(sessionOwner.coordinator) }
-    var confirmOnlineLeave by remember { mutableStateOf(false) }
     var logoutError by remember { mutableStateOf<String?>(null) }
     var logoutInProgress by remember { mutableStateOf(false) }
-    DisposableEffect(matchmaking) {
-        val closeable = matchmaking.observe { matchmakingState = it }
-        onDispose { closeable.close() }
-    }
-    DisposableEffect(matchmakingState.status, matchmaking) {
-        val closeable = if (matchmakingState.status == MatchmakingStatus.WAITING) {
-            matchmaking.subscribeToMatchNotifications(
-                onMatchAvailable = { scope.launch { matchmaking.claimNotifiedMatch() } },
-            )
-        } else null
-        onDispose { closeable?.close() }
-    }
-    LaunchedEffect(matchmakingState.status, matchmakingState.assignment, lifecycleOwner) {
-        if (matchmakingState.status == MatchmakingStatus.WAITING) {
-            lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                while (isActive) {
-                    // V2 queue rows have a two-minute lease. Realtime delivers a match
-                    // immediately; this low-frequency renewal is only loss recovery.
-                    delay(75_000)
-                    matchmaking.heartbeat()
-                }
-            }
-        }
-    }
-    LaunchedEffect(matchmakingState.assignment) {
-        val assignment = matchmakingState.assignment ?: return@LaunchedEffect
-        p2pCoordinator = sessionOwner.startCoordinator(
-            session.userId,
-            assignment,
-            debugAutoPlay,
-            debugTimeControlMillis,
-        )
-    }
-    fun leaveOnlineMatch() {
-        confirmOnlineLeave = false
-        val leaving = p2pCoordinator
-        p2pCoordinator = null
-        matchmaking.reset()
-        scope.launch {
-            if (sessionOwner.coordinator === leaving) sessionOwner.leaveCoordinator()
-            else leaving?.leave()
-        }
-    }
-    fun requestOnlineLeave() {
-        if (p2pCoordinator?.controller?.viewState?.matchState?.status in setOf(
-                com.example.othello.match.MatchStatus.PLAYING,
-                com.example.othello.match.MatchStatus.MOVE_CONFIRMING,
-                com.example.othello.match.MatchStatus.SYNCHRONIZING,
-                com.example.othello.match.MatchStatus.RECONNECTING,
-            )
-        ) {
-            confirmOnlineLeave = true
-        } else {
-            leaveOnlineMatch()
-        }
-    }
     val parentDestination = backDestination(
         destination,
         reviewBackDestination,
         commonSettingsBackDestination,
-        researchSettingsBackDestination,
     )
-    BackHandler(enabled = localMatch || p2pCoordinator != null || parentDestination != null) {
+    BackHandler(enabled = localMatch || parentDestination != null) {
         when {
             localMatch -> { localMatch = false; destination = AppDestination.PLAY }
-            p2pCoordinator != null -> requestOnlineLeave()
             parentDestination != null -> destination = parentDestination
         }
     }
@@ -288,12 +194,6 @@ private fun AuthenticatedApp(
                     engine = aiMoveEngine,
                     persistence = localRecordPersistence,
                     onBack = { localMatch = false; destination = AppDestination.PLAY },
-                )
-                p2pCoordinator != null -> OnlineMatchScreen(
-                    coordinator = requireNotNull(p2pCoordinator),
-                    scope = scope,
-                    showDiagnostics = showDiagnostics,
-                    onBack = ::requestOnlineLeave,
                 )
                 destination == AppDestination.PLAY -> DeepEnjoyScreen(
                     failedLocalRecordSaveCount = failedLocalRecordSaves.size,
@@ -383,17 +283,6 @@ private fun AuthenticatedApp(
                         },
                     )
                 }
-                destination == AppDestination.ONLINE_RECORDS -> OnlineRecordsScreen(
-                    userId = session.userId,
-                    repository = component.gameRecordRepository,
-                    localStore = localRecordStore,
-                    onBack = { destination = AppDestination.PLAY },
-                    onReview = {
-                        selectedReviewInput = it
-                        reviewBackDestination = AppDestination.ONLINE_RECORDS
-                        destination = AppDestination.REVIEW
-                    },
-                )
                 destination == AppDestination.OFFLINE_RECORDS -> OfflineRecordsScreen(
                     localStore = localRecordStore,
                     onBack = { destination = AppDestination.PLAY },
@@ -491,18 +380,10 @@ private fun AuthenticatedApp(
                         destination = AppDestination.PLAY
                     },
                 )
-                destination == AppDestination.RESEARCH_SETTINGS -> ResearchSettingsScreen(
-                    repository = component.researchParticipationRepository,
-                    onBack = { destination = researchSettingsBackDestination },
-                )
                 destination == AppDestination.MORE -> MoreScreen(
                     onBack = { destination = AppDestination.PLAY },
                     onAccount = { destination = AppDestination.ACCOUNT },
-                    onResearchInfo = { destination = AppDestination.RESEARCH_INFO },
                     onAbout = { destination = AppDestination.ABOUT },
-                )
-                destination == AppDestination.RESEARCH_INFO -> ResearchInfoScreen(
-                    onBack = { destination = AppDestination.MORE },
                 )
                 destination == AppDestination.ABOUT -> AboutScreen(
                     onBack = { destination = AppDestination.MORE },
@@ -523,363 +404,6 @@ private fun AuthenticatedApp(
                 else -> Unit
             }
         }
-    }
-    if (confirmOnlineLeave) {
-        AlertDialog(
-            onDismissRequest = { confirmOnlineLeave = false },
-            title = { Text(appString(R.string.leave_online_title)) },
-            text = { Text(appString(R.string.leave_online_text)) },
-            confirmButton = {
-                ChanrivaDangerButton(onClick = ::leaveOnlineMatch) { Text(appString(R.string.end_match)) }
-            },
-            dismissButton = {
-                OutlinedButton(onClick = { confirmOnlineLeave = false }) { Text(appString(R.string.continue_match)) }
-            },
-        )
-    }
-}
-
-@Composable
-private fun OnlineMatchScreen(
-    coordinator: WebRtcMatchCoordinator,
-    scope: kotlinx.coroutines.CoroutineScope,
-    showDiagnostics: Boolean,
-    onBack: () -> Unit,
-) {
-    val controller = coordinator.controller
-    val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val audioSettings = remember { AudioSettingsStore(context) }
-    val audioController = remember { MatchAudioController(context) }
-    val warningTracker = remember(controller) { TimeWarningTracker() }
-    var warningMatchActive by remember(controller) { mutableStateOf(false) }
-    var isResumed by remember(lifecycleOwner) {
-        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
-    }
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> isResumed = true
-                Lifecycle.Event.ON_PAUSE -> isResumed = false
-                else -> Unit
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-    DisposableEffect(audioController) {
-        onDispose { audioController.close() }
-    }
-    var viewState by remember { mutableStateOf<OnlineMatchViewState>(controller.viewState) }
-    DisposableEffect(controller) {
-        val closeable = controller.observe { viewState = it }
-        onDispose { closeable.close() }
-    }
-    LaunchedEffect(controller, viewState.matchState.status) {
-        while (isActive && viewState.matchState.status == com.example.othello.match.MatchStatus.PLAYING) {
-            controller.refreshClock()
-            delay(250)
-        }
-    }
-    val localRemainingMillis = when (viewState.localDisc) {
-        com.example.othello.game.Disc.BLACK -> viewState.blackRemainingMillis
-        com.example.othello.game.Disc.WHITE -> viewState.whiteRemainingMillis
-        com.example.othello.game.Disc.EMPTY -> 0L
-    }
-    LaunchedEffect(
-        controller,
-        viewState.matchState.status,
-        localRemainingMillis,
-        audioSettings.timeWarningEnabled,
-    ) {
-        if (viewState.matchState.status != com.example.othello.match.MatchStatus.PLAYING) {
-            warningTracker.reset(localRemainingMillis)
-            warningMatchActive = false
-            audioController.stopAll()
-            return@LaunchedEffect
-        }
-        if (!warningMatchActive) {
-            warningTracker.reset(localRemainingMillis)
-            warningMatchActive = true
-            return@LaunchedEffect
-        }
-        val warnings = warningTracker.onRemainingChanged(localRemainingMillis)
-        if (audioSettings.timeWarningEnabled) audioController.playTimeWarnings(warnings)
-    }
-    LaunchedEffect(
-        viewState.matchState.status,
-        audioSettings.focusSoundEnabled,
-        audioSettings.focusSoundVolume,
-        isResumed,
-    ) {
-        audioController.setPinkNoisePlaying(
-            playing = viewState.matchState.status == com.example.othello.match.MatchStatus.PLAYING &&
-                audioSettings.focusSoundEnabled && isResumed,
-            volume = audioSettings.focusSoundVolume,
-        )
-    }
-    var confirmResign by remember { mutableStateOf(false) }
-    val diagnostics = if (showDiagnostics) coordinator.diagnostics() else null
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(ChanrivaSpacing.page),
-        verticalArrangement = Arrangement.spacedBy(ChanrivaSpacing.compact),
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = onBack) { Text(appString(R.string.back)) }
-            Spacer(Modifier.weight(1f))
-            Text(appString(R.string.online_match), style = MaterialTheme.typography.titleLarge)
-        }
-        Text(
-            opponentRatingLabel(coordinator.opponentRating, context),
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-        )
-        diagnostics?.let {
-            Text("matchId: ${it.matchId}", style = MaterialTheme.typography.labelSmall)
-            Text("status ${viewState.matchState.status.name} / disc ${viewState.localDisc}", style = MaterialTheme.typography.labelSmall)
-        }
-        ScoreHeader(
-            viewState.game,
-            viewState.matchState.status.userLabel(context, viewState.terminalFinishReason),
-        )
-        Text(
-            "${appString(R.string.black)} ${formatClock(viewState.blackRemainingMillis)} / ${appString(R.string.white)} ${formatClock(viewState.whiteRemainingMillis)}",
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-        )
-        OnlineOthelloBoard(viewState, controller, scope)
-        viewState.message
-            .takeUnless { it == viewState.finishResult?.serverStatus }
-            ?.let { message ->
-                Text(
-                    localizeUserMessage(context, message).orEmpty(),
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                )
-            }
-        diagnostics?.let {
-            Text(
-                "ICE ${it.iceState} / Peer ${it.peerConnectionState} / DC ${it.dataChannelState} / ack ${it.localStartAcked}/${it.bothStartAcked}",
-                style = MaterialTheme.typography.labelSmall,
-            )
-            Text("ply ${viewState.game.ply} / hash ${viewState.game.stateHash()}", style = MaterialTheme.typography.labelSmall)
-        }
-        viewState.finishResult?.let { result ->
-            val before = result.ratingBefore
-            val after = result.ratingAfter
-            val delta = result.ratingDelta
-            val current = result.currentRating
-            val peak = result.peakRating
-            if (before != null && after != null && delta != null) {
-                Text(appString(R.string.rating_change, before, after, delta.withSign()))
-                if (current != null && peak != null) {
-                    Text(appString(R.string.current_peak, current, peak))
-                }
-            }
-        }
-        OutlinedButton(
-            onClick = { confirmResign = true },
-            enabled = viewState.matchState.status == com.example.othello.match.MatchStatus.PLAYING,
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(appString(R.string.resign)) }
-        val recoveryActionAvailable = viewState.matchState.status in setOf(
-            com.example.othello.match.MatchStatus.PENDING_RESULT,
-            com.example.othello.match.MatchStatus.RECONNECTING,
-        ) || (viewState.error != null && viewState.matchState.status in setOf(
-            com.example.othello.match.MatchStatus.P2P_CONNECTED,
-            com.example.othello.match.MatchStatus.PLAYING,
-            com.example.othello.match.MatchStatus.MOVE_CONFIRMING,
-            com.example.othello.match.MatchStatus.SYNCHRONIZING,
-            com.example.othello.match.MatchStatus.FINISHING,
-        ))
-        if (recoveryActionAvailable) {
-            OutlinedButton(
-                onClick = {
-                    scope.launch {
-                        coordinator.retryCurrentOperation()
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    appString(
-                        if (viewState.matchState.status in setOf(
-                                com.example.othello.match.MatchStatus.FINISHING,
-                                com.example.othello.match.MatchStatus.PENDING_RESULT,
-                            )
-                        ) R.string.retry_result else R.string.retry,
-                    ),
-                )
-            }
-        }
-        localizeUserMessage(context, viewState.error)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-    }
-    if (confirmResign) {
-        AlertDialog(
-            onDismissRequest = { confirmResign = false },
-            title = { Text(appString(R.string.resign_confirm_title)) },
-            text = { Text(appString(R.string.online_resign_text)) },
-            confirmButton = {
-                ChanrivaDangerButton(onClick = {
-                    confirmResign = false
-                    scope.launch { controller.resign() }
-                }) { Text(appString(R.string.resign_action)) }
-            },
-            dismissButton = {
-                OutlinedButton(onClick = { confirmResign = false }) { Text(appString(R.string.continue_match)) }
-            },
-        )
-    }
-}
-
-private fun com.example.othello.match.MatchStatus.userLabel(
-    context: android.content.Context? = null,
-    finishReason: FinishReason? = null,
-): String = when (this) {
-    com.example.othello.match.MatchStatus.P2P_CONNECTED -> context?.getString(R.string.match_status_connecting) ?: "接続確認中"
-    com.example.othello.match.MatchStatus.PLAYING -> context?.getString(R.string.match_status_playing) ?: "対局中"
-    com.example.othello.match.MatchStatus.MOVE_CONFIRMING -> context?.getString(R.string.match_status_move_confirming) ?: "着手確認待ち"
-    com.example.othello.match.MatchStatus.SYNCHRONIZING -> context?.getString(R.string.match_status_synchronizing) ?: "対局を同期中"
-    com.example.othello.match.MatchStatus.RECONNECTING -> context?.getString(R.string.match_status_reconnecting) ?: "再接続中"
-    com.example.othello.match.MatchStatus.FINISHING -> context?.getString(R.string.match_status_sending) ?: "結果送信中"
-    com.example.othello.match.MatchStatus.PENDING_RESULT -> context?.getString(R.string.match_status_waiting_result) ?: "相手の結果待ち"
-    com.example.othello.match.MatchStatus.CONFIRMED -> context?.getString(R.string.match_status_confirmed) ?: "結果確定"
-    com.example.othello.match.MatchStatus.DISPUTED -> context?.getString(R.string.match_status_disputed) ?: "結果不一致"
-    com.example.othello.match.MatchStatus.FORFEIT -> when (finishReason) {
-        FinishReason.RESIGNATION -> context?.getString(R.string.match_status_forfeit_resignation) ?: "投了により勝敗確定"
-        FinishReason.TIMEOUT -> context?.getString(R.string.match_status_forfeit_timeout) ?: "時間切れにより勝敗確定"
-        FinishReason.DISCONNECT -> context?.getString(R.string.match_status_forfeit_disconnect) ?: "切断により勝敗確定"
-        else -> context?.getString(R.string.match_status_forfeit) ?: "勝敗確定"
-    }
-    com.example.othello.match.MatchStatus.EXPIRED -> context?.getString(R.string.match_status_expired) ?: "無効対局として終了"
-    com.example.othello.match.MatchStatus.ABANDONED -> context?.getString(R.string.match_status_abandoned) ?: "対局をキャンセルしました"
-    com.example.othello.match.MatchStatus.DISCONNECTED -> context?.getString(R.string.match_status_disconnected) ?: "切断"
-    com.example.othello.match.MatchStatus.SIGNALING_FAILED -> context?.getString(R.string.error) ?: "エラー"
-    com.example.othello.match.MatchStatus.FAILED -> context?.getString(R.string.error) ?: "エラー"
-    else -> name
-}
-
-private fun Int.withSign(): String = if (this > 0) "+$this" else toString()
-
-private fun formatClock(millis: Long): String {
-    val totalSeconds = (millis.coerceAtLeast(0) + 999) / 1_000
-    return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
-}
-
-@Composable
-private fun OnlineOthelloBoard(
-    viewState: OnlineMatchViewState,
-    controller: OnlineMatchController,
-    scope: kotlinx.coroutines.CoroutineScope,
-) {
-    val canPlay = viewState.matchState.status == com.example.othello.match.MatchStatus.PLAYING &&
-        viewState.game.currentPlayer == viewState.localDisc
-    CoordinateBoard { position, cellModifier ->
-        val disc = viewState.game.board[position]
-        val legal = canPlay && position in viewState.game.legalMoves
-        Box(
-            modifier = cellModifier
-                .semantics { contentDescription = position.accessibilityLabel(disc, legal) }
-                .clickable(enabled = legal) { scope.launch { controller.play(position) } },
-            contentAlignment = Alignment.Center,
-        ) {
-            if (disc != Disc.EMPTY) Box(
-                Modifier
-                    .size(34.dp)
-                    .background(if (disc == Disc.BLACK) ChanrivaColors.blackDisc else ChanrivaColors.whiteDisc, CircleShape)
-                    .border(1.dp, ChanrivaColors.discOutline, CircleShape),
-            )
-            else if (legal) Box(Modifier.size(10.dp).background(ChanrivaColors.legalMove, CircleShape))
-        }
-    }
-}
-
-@Composable
-private fun PlayScreen(
-    state: com.example.othello.matchmaking.MatchmakingViewState,
-    failedLocalRecordSaves: List<LocalRecordSaveState>,
-    onOnlineStart: () -> Unit,
-    onCancel: () -> Unit,
-    onLocalHumanStart: () -> Unit,
-    onLocalAiStart: () -> Unit,
-    onRetryLocalRecordSave: (String) -> Unit,
-) {
-    val context = LocalContext.current
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(ChanrivaSpacing.page),
-        verticalArrangement = Arrangement.spacedBy(ChanrivaSpacing.section),
-        horizontalAlignment = Alignment.Start,
-    ) {
-        ChanrivaScreenHeader(appString(R.string.play))
-        ChanrivaNavigationRow(
-            title = appString(R.string.play_online),
-            supportingText = appString(R.string.play_online_supporting),
-            onClick = if (state.status !in setOf(MatchmakingStatus.WAITING, MatchmakingStatus.SIGNALING)) onOnlineStart else null,
-            emphasized = true,
-        )
-        when (state.status) {
-            MatchmakingStatus.WAITING -> {
-                Text(appString(R.string.opponent_waiting))
-                OutlinedButton(onClick = onCancel) { Text(appString(R.string.cancel)) }
-            }
-            MatchmakingStatus.SIGNALING -> Text(appString(R.string.opponent_found))
-            MatchmakingStatus.FAILED -> Text(localizeUserMessage(context, state.error) ?: appString(R.string.matchmaking_failed), color = MaterialTheme.colorScheme.error)
-            else -> Unit
-        }
-        ChanrivaNavigationRow(
-            title = appString(R.string.play_against_ai),
-            supportingText = appString(R.string.play_against_ai_supporting),
-            onClick = onLocalAiStart,
-            emphasized = true,
-        )
-        ChanrivaNavigationRow(
-            title = appString(R.string.two_player_match),
-            supportingText = appString(R.string.two_player_match_supporting),
-            onClick = onLocalHumanStart,
-        )
-        if (failedLocalRecordSaves.isNotEmpty()) {
-            Card(Modifier.fillMaxWidth()) {
-                Column(
-                    Modifier.fillMaxWidth().padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        appString(R.string.local_record_operation_failed, failedLocalRecordSaves.size),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                    failedLocalRecordSaves.forEach { failed ->
-                        OutlinedButton(
-                            onClick = { onRetryLocalRecordSave(failed.localId) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) { Text(appString(R.string.retry_record_operation)) }
-                    }
-                }
-            }
-        }
-    }
-}
-
-internal fun opponentRatingLabel(rating: Int?, context: android.content.Context? = null): String =
-    context?.getString(R.string.opponent_rating, rating ?: "---") ?: "相手　レート ${rating ?: "---"}"
-
-@Composable
-private fun MatchScreen(onBack: () -> Unit) {
-    val controller = remember { LocalMatchController() }
-    var viewState by remember { mutableStateOf<LocalMatchViewState>(controller.viewState) }
-    DisposableEffect(controller) {
-        val closeable = controller.observe { viewState = it }
-        onDispose { closeable.close() }
-    }
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(ChanrivaSpacing.page),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = onBack) { Text(appString(R.string.back)) }
-            Spacer(Modifier.weight(1f))
-            Text(appString(R.string.local_match), style = MaterialTheme.typography.titleLarge)
-        }
-        ScoreHeader(viewState)
-        OthelloBoard(viewState, controller)
-        Text(localMatchStatusText(viewState.message), style = MaterialTheme.typography.titleMedium, modifier = Modifier.align(Alignment.CenterHorizontally))
-        Button(onClick = controller::reset, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.new_match)) }
     }
 }
 
