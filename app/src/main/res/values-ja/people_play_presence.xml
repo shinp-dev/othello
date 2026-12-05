@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="people_lobby_others">ロビーに他 %1$d 人</string>
+    <string name="people_presence_unknown">ロビー人数未確認</string>
+    <string name="people_lobby_refresh">更新</string>
+    <string name="people_lobby_empty">部屋はまだありません。テーブルを作って対戦しましょう。</string>
+    <string name="people_room_waiting">対戦相手待ち</string>
+    <string name="people_room_empty_seat">空席</string>
+    <string name="people_room_your_turn">あなたの手番</string>
+    <string name="people_room_finished">対局終了</string>
+</resources>
