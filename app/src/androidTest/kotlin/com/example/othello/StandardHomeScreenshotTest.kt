@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.othello.designsystem.OthelloTheme
 import java.util.Locale
@@ -47,17 +48,14 @@ class StandardHomeScreenshotTest {
                         opponents = OpponentPackSnapshot(listOf(animals, king)),
                         onPackSelected = {},
                         onWinningTips = {},
+                        loadRemoteCovers = false,
                     )
                 }
             }
         }
 
-        val expectedTitles = listOf(
-            localizedContext.getString(R.string.standard_home_animals_title),
-            localizedContext.getString(R.string.standard_home_king_title),
-            localizedContext.getString(R.string.standard_winning_tips_title),
-        )
-        expectedTitles.forEach { composeRule.onNodeWithText(it).assertIsDisplayed() }
+        composeRule.onNodeWithText(localizedContext.getString(R.string.standard_home_animals_title)).assertIsDisplayed()
+        composeRule.onNodeWithTag("photobook-cover-animal").assertIsDisplayed()
         val bitmap = awaitVisibleHomeScreen()
         assertEquals("Screenshot pixel width for ${width}dp emulator", width, bitmap.width)
         val name = "standard-home-${width}dp.png"
@@ -86,20 +84,16 @@ class StandardHomeScreenshotTest {
         do {
             composeRule.waitForIdle()
             val frame = checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
-            val backgroundPixel = frame.getPixel(5, frame.height / 2)
-            val channelSpread = maxOf(
-                android.graphics.Color.red(backgroundPixel),
-                android.graphics.Color.green(backgroundPixel),
-                android.graphics.Color.blue(backgroundPixel),
-            ) - minOf(
-                android.graphics.Color.red(backgroundPixel),
-                android.graphics.Color.green(backgroundPixel),
-                android.graphics.Color.blue(backgroundPixel),
-            )
-            if (channelSpread > 20) return frame
+            val hasPaper = (frame.height / 5 until frame.height * 9 / 10 step 12).any { y ->
+                val rgb = frame.getPixel(frame.width / 2, y)
+                android.graphics.Color.red(rgb) in 231..252 &&
+                    android.graphics.Color.green(rgb) in 218..243 &&
+                    android.graphics.Color.blue(rgb) in 197..226
+            }
+            if (hasPaper) return frame
             frame.recycle()
             Thread.sleep(250)
         } while (SystemClock.uptimeMillis() < deadline)
-        throw AssertionError("StandardHomeScreen did not render a visible background before capture")
+        throw AssertionError("StandardHomeScreen did not render a visible Photobook paper pane before capture")
     }
 }

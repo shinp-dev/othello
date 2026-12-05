@@ -67,7 +67,6 @@ internal fun SettingsScreen(
     onMatchSettings: () -> Unit,
     onReviewSettings: () -> Unit,
     onCommonSettings: () -> Unit,
-    onResearch: () -> Unit,
 ) {
     var showLanguageDialog by remember { mutableStateOf(false) }
     val selectedLanguage = AppLanguage.fromTag(AppCompatDelegate.getApplicationLocales().toLanguageTags())
@@ -79,7 +78,6 @@ internal fun SettingsScreen(
         ChanrivaNavigationRow(appString(R.string.match_settings), onMatchSettings)
         ChanrivaNavigationRow(appString(R.string.review_settings), onReviewSettings)
         ChanrivaNavigationRow(appString(R.string.common_settings), onCommonSettings)
-        ChanrivaNavigationRow(appString(R.string.research_participation), onResearch)
         ChanrivaNavigationRow(
             title = appString(R.string.language_setting),
             supportingText = when (selectedLanguage) {
@@ -638,7 +636,6 @@ internal fun OtherOssLicensesScreen(onBack: () -> Unit) {
         Text(appString(R.string.kotlin_licenses))
         Text(appString(R.string.ktor_license))
         Text(appString(R.string.supabase_license))
-        Text(appString(R.string.webrtc_license))
         Text(appString(R.string.other_dependencies))
         Text(appString(R.string.commons_compress_license))
         Text(appString(R.string.xz_license))

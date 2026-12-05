@@ -23,10 +23,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -53,13 +50,10 @@ import com.example.othello.designsystem.ChanrivaSpacing
 import com.example.othello.analysis.edax.EdaxDataManager
 import com.example.othello.analysis.edax.EdaxSettingsStore
 import com.example.othello.analysis.edax.ProductionAnalysisEngine
-import com.example.othello.game.CanonicalMoves
 import com.example.othello.game.Disc
 import com.example.othello.game.GameState
 import com.example.othello.game.Position
 import com.example.othello.profile.AccountDeletionRepository
-import com.example.othello.records.GameRecord
-import com.example.othello.records.GameRecordRepository
 import com.example.othello.records.FinishReason
 import com.example.othello.records.MatchResult
 import com.example.othello.review.ReviewSession
@@ -74,306 +68,11 @@ import com.example.othello.records.PeoplePlayLocalColor
 import com.example.othello.records.PeoplePlayLocalFinishReason
 import com.example.othello.records.PeoplePlayLocalMetadata
 import com.example.othello.records.PeoplePlayLocalResult
-import com.example.othello.records.toLocalCopy
-import com.example.othello.research.ResearchMove
-import com.example.othello.research.ResearchMoveKind
-import com.example.othello.research.ResearchParticipationRepository
-import com.example.othello.research.ResearchParticipationStatus
-import com.example.othello.research.ResearchPositionRepository
-import com.example.othello.research.ResearchPositionResult
-import com.example.othello.research.ResearchUnavailableReason
-import com.example.othello.research.researchPositionToken
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-
-@Composable
-internal fun RecordsScreen(
-    userId: String,
-    repository: GameRecordRepository,
-    onBack: () -> Unit,
-    onReview: (GameRecord) -> Unit,
-) {
-    val context = LocalContext.current
-    var records by remember { mutableStateOf<List<GameRecord>?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(userId) {
-        runCatching { repository.recent(userId, 50) }
-            .onSuccess { records = it }
-            .onFailure { error = it.message ?: context.getString(R.string.records_load_failed) }
-    }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(ChanrivaSpacing.page), verticalArrangement = Arrangement.spacedBy(ChanrivaSpacing.section)) {
-        ScreenHeader(appString(R.string.records_title), onBack)
-        when {
-            error != null -> Text(requireNotNull(error), color = MaterialTheme.colorScheme.error)
-            records == null -> Text(appString(R.string.loading))
-            records!!.isEmpty() -> Text(appString(R.string.records_none))
-            else -> records!!.forEach { record ->
-                val localIsBlack = record.players.first() == userId
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("${record.result.labelFor(localIsBlack, context)} / ${appString(if (localIsBlack) R.string.black else R.string.white)}")
-                        Text("${record.finishReason.userLabel(context)} / ${formatDate(record.finishedAtEpochMillis)}")
-                        Text("${appString(R.string.move_count, record.moves.size)} / ${CanonicalMoves.encode(record.moves)}", style = MaterialTheme.typography.bodySmall)
-                        OutlinedButton(onClick = { onReview(record) }) { Text(appString(R.string.open_record)) }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun ReviewScreen(
-    record: GameRecord,
-    dataManager: EdaxDataManager,
-    settingsStore: EdaxSettingsStore,
-    engine: ProductionAnalysisEngine,
-    researchParticipationRepository: ResearchParticipationRepository,
-    researchPositionRepository: ResearchPositionRepository,
-    onBack: () -> Unit,
-) {
-    val context = LocalContext.current
-    val analysisNotRun = appString(R.string.analysis_not_run)
-    val engineUnavailable = appString(R.string.edax_engine_unavailable)
-    val analysisDataNotSet = appString(R.string.analysis_data_not_set)
-    val analyzing = appString(R.string.analyzing)
-    val analysisCancelled = appString(R.string.analysis_cancelled)
-    val review = remember(record.matchId) { ReviewSession(record) }
-    val analysisGuard = remember(record.matchId) { AnalysisRequestGuard() }
-    var revision by remember { mutableIntStateOf(0) }
-    var analysisRun by remember { mutableIntStateOf(0) }
-    var analysisRequested by remember { mutableStateOf(false) }
-    var analysisRunning by remember { mutableStateOf(false) }
-    var showEvaluations by remember { mutableStateOf(true) }
-    var analysisResult by remember { mutableStateOf<AnalysisResult?>(null) }
-    var analysisMessage by remember { mutableStateOf(analysisNotRun) }
-    val state = remember(revision) { review.current }
-    val dataStatus = remember(revision, analysisRun) { dataManager.commonDataStatus() }
-    val reviewSettings = remember(revision, analysisRun) { settingsStore.reviewAnalysisSettings() }
-    val settings = remember(revision, analysisRun) { dataManager.analysisSettings(reviewSettings) }
-    val navigation = review.navigationState
-    val positionKey = state.stateHash()
-
-    LaunchedEffect(
-        positionKey,
-        analysisRequested,
-        analysisRun,
-        dataStatus.evaluationData?.sha256,
-        dataStatus.openingBook?.sha256,
-        reviewSettings.level,
-        reviewSettings.timePerCandidateMs,
-    ) {
-        engine.cancel()
-        val requestToken = analysisGuard.begin(positionKey)
-        analysisRunning = false
-        analysisResult = null
-        if (!analysisRequested) return@LaunchedEffect
-        when {
-            !dataStatus.nativeAvailable -> analysisMessage = engineUnavailable
-            dataStatus.evaluationData == null -> analysisMessage = analysisDataNotSet
-            else -> {
-                analysisRunning = true
-                analysisMessage = analyzing
-                val requestedPosition = positionKey
-                try {
-                    val result = review.analyze(engine, settings)
-                    if (analysisGuard.isCurrent(requestToken, review.current.stateHash()) && review.current.stateHash() == requestedPosition) {
-                        analysisResult = result
-                        analysisMessage = localizeUserMessage(context, result.message)
-                            ?: context.getString(R.string.analysis_complete, result.evaluations.size)
-                    }
-                } catch (_: CancellationException) {
-                    // A newer ply/variation or explicit cancel owns the UI now.
-                } finally {
-                    if (analysisGuard.isCurrent(requestToken, review.current.stateHash()) && review.current.stateHash() == requestedPosition) {
-                        analysisRunning = false
-                    }
-                }
-            }
-        }
-    }
-    DisposableEffect(engine) {
-        onDispose {
-            analysisGuard.invalidate()
-            engine.cancel()
-        }
-    }
-
-    val visibleEvaluations = if (showEvaluations) analysisResult?.evaluations.orEmpty() else emptyList()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(ChanrivaSpacing.page), verticalArrangement = Arrangement.spacedBy(ChanrivaSpacing.compact)) {
-        ScreenHeader(appString(R.string.review_title), onBack)
-        Text("${record.result.userLabel(context)} / ${record.finishReason.userLabel(context)} / ${formatDate(record.finishedAtEpochMillis)}")
-        Text(appString(R.string.ply_variation, review.cursor, review.mainLineLastPly, if (review.isInVariation) appString(R.string.variation_suffix) else ""))
-        ReviewBoard(state, review.isInVariation, visibleEvaluations.associateBy { it.move }) { position ->
-            if (review.playVariation(position)) revision++
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            OutlinedButton(onClick = { review.seek(0); revision++ }, enabled = navigation.canGoToFirst) { Text(appString(R.string.first)) }
-            OutlinedButton(onClick = { review.previous(); revision++ }, enabled = navigation.canGoToPrevious) { Text(appString(R.string.previous)) }
-            OutlinedButton(onClick = { review.next(); revision++ }, enabled = navigation.canGoToNext) { Text(appString(R.string.next)) }
-            OutlinedButton(onClick = { review.seek(review.mainLineLastPly); revision++ }, enabled = navigation.canGoToLast) { Text(appString(R.string.last)) }
-        }
-        Slider(
-            value = review.cursor.toFloat(),
-            onValueChange = { review.seek(it.toInt()); revision++ },
-            valueRange = 0f..review.mainLineLastPly.coerceAtLeast(1).toFloat(),
-            steps = (review.mainLineLastPly - 1).coerceAtLeast(0),
-            enabled = !review.isInVariation,
-        )
-        if (!review.isInVariation) {
-            OutlinedButton(onClick = { review.beginVariation(); revision++ }, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.start_variation)) }
-        } else {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { review.cancelVariation(); revision++ }, modifier = Modifier.weight(1f)) { Text(appString(R.string.cancel_variation)) }
-                OutlinedButton(onClick = { review.saveVariationAndReturn(); revision++ }, modifier = Modifier.weight(1f)) { Text(appString(R.string.save_to_game)) }
-            }
-        }
-        OutlinedButton(
-            onClick = {
-                if (analysisRunning) {
-                    analysisRequested = false
-                    engine.cancel()
-                    analysisMessage = analysisCancelled
-                } else {
-                    analysisRequested = true
-                    analysisRun++
-                    showEvaluations = true
-                }
-            },
-            enabled = dataStatus.nativeAvailable,
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(appString(if (analysisRunning) R.string.cancel_analysis else R.string.analyze_all_legal_moves)) }
-        if (analysisResult != null) {
-            OutlinedButton(onClick = { showEvaluations = !showEvaluations }, modifier = Modifier.fillMaxWidth()) {
-                Text(appString(if (showEvaluations) R.string.hide_evaluations else R.string.show_evaluations))
-            }
-        }
-        Text(analysisMessage)
-        if (analysisResult?.available == true) {
-            Text(appString(R.string.evaluation_note), style = MaterialTheme.typography.bodySmall)
-            visibleEvaluations.forEach { evaluation ->
-                val coordinate = evaluation.move.coordinateLabel()
-                Text("$coordinate  ${formatEvaluation(evaluation.score.value)}", style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        ResearchReviewPanel(
-            state = state,
-            participationRepository = researchParticipationRepository,
-            positionRepository = researchPositionRepository,
-        )
-            Text(appString(R.string.saved_variations, review.currentVariations.size), style = MaterialTheme.typography.bodySmall)
-    }
-}
-
-@Composable
-private fun ResearchReviewPanel(
-    state: GameState,
-    participationRepository: ResearchParticipationRepository,
-    positionRepository: ResearchPositionRepository,
-) {
-    val rootToken = remember(state.stateHash()) { state.researchPositionToken() }
-    var token by remember(rootToken) { mutableStateOf(rootToken) }
-    var history by remember(rootToken) { mutableStateOf<List<String>>(emptyList()) }
-    var status by remember(rootToken) { mutableStateOf<ResearchParticipationStatus?>(null) }
-    var result by remember(rootToken) { mutableStateOf<ResearchPositionResult?>(null) }
-    var loading by remember(rootToken) { mutableStateOf(false) }
-
-    LaunchedEffect(rootToken, token) {
-        loading = true
-        result = null
-        status = runCatching { participationRepository.status() }.getOrNull()
-        result = if (status?.canViewResearchData == true) {
-            positionRepository.getPosition(token)
-        } else {
-            ResearchPositionResult.Unavailable(ResearchUnavailableReason.NOT_ELIGIBLE)
-        }
-        loading = false
-    }
-
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(appString(R.string.research_data), style = MaterialTheme.typography.titleMedium)
-            val currentStatus = status
-            when {
-                currentStatus == null -> Text(appString(R.string.research_checking_status))
-                !currentStatus.canViewResearchData -> ResearchEligibilityMessage(currentStatus)
-                loading -> Text(appString(R.string.research_loading))
-                result is ResearchPositionResult.Available -> {
-                    val available = (result as ResearchPositionResult.Available).position
-                    Text(appString(R.string.research_choice_tendency, available.uniqueContributors))
-                    available.moves.forEach { move ->
-                        ResearchMoveRow(move) {
-                            val child = move.childPositionToken ?: return@ResearchMoveRow
-                            history = history + token
-                            token = child
-                        }
-                    }
-                    available.other?.let { move -> ResearchMoveRow(move, onExplore = null) }
-                    if (history.isNotEmpty()) {
-                        OutlinedButton(onClick = {
-                            token = history.last()
-                            history = history.dropLast(1)
-                        }) { Text(appString(R.string.parent_position)) }
-                    }
-                }
-                result is ResearchPositionResult.Unavailable -> {
-                    val unavailable = (result as ResearchPositionResult.Unavailable).reason
-                    Text(
-                        when (unavailable) {
-                            ResearchUnavailableReason.INSUFFICIENT_SAMPLE -> appString(R.string.research_insufficient)
-                            ResearchUnavailableReason.NO_PUBLISHED_GENERATION -> appString(R.string.research_preparing)
-                            ResearchUnavailableReason.UNSUPPORTED_SEGMENT -> appString(R.string.research_unavailable)
-                            else -> appString(R.string.research_unavailable)
-                        },
-                    )
-                }
-                result is ResearchPositionResult.Failed ->
-                    Text(appString(R.string.research_failed), color = MaterialTheme.colorScheme.error)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ResearchEligibilityMessage(status: ResearchParticipationStatus) {
-    when {
-        status.reconsentRequired -> Text(appString(R.string.research_reconsent_required))
-        !status.participationOn -> Text(appString(R.string.research_off_unavailable))
-        !status.collectionEnabled -> Text(appString(R.string.research_not_ready))
-        status.qualifyingGameCount < status.requiredGameCount -> {
-            val remaining = (status.requiredGameCount - status.qualifyingGameCount).coerceAtLeast(0)
-            Text(appString(R.string.research_remaining, status.windowDays, remaining))
-        }
-        else -> Text(appString(R.string.research_cannot_display))
-    }
-}
-
-@Composable
-private fun ResearchMoveRow(move: ResearchMove, onExplore: (() -> Unit)?) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                if (move.kind == ResearchMoveKind.OTHER) appString(R.string.other_move) else move.coordinate?.lowercase(Locale.ROOT) ?: appString(R.string.move_fallback),
-                modifier = Modifier.weight(1f),
-            )
-            Text(formatResearchPercent(move.choiceRate))
-            onExplore?.let {
-                OutlinedButton(onClick = it, enabled = move.canExplore) { Text(appString(R.string.next)) }
-            }
-        }
-        Text(
-            appString(R.string.research_move_result, formatResearchPercent(move.winRate), formatResearchPercent(move.drawRate), formatResearchPercent(move.lossRate)),
-            style = MaterialTheme.typography.bodySmall,
-        )
-    }
-}
-
-private fun formatResearchPercent(value: Double): String =
-    String.format(Locale.ROOT, "%.1f%%", value.coerceIn(0.0, 1.0) * 100.0)
 
 @Composable
 internal fun AccountDeletionScreen(
@@ -460,15 +159,6 @@ internal fun ReviewBoard(
 
 private fun formatEvaluation(value: Int): String = if (value > 0) "+$value" else value.toString()
 
-private fun MatchResult.labelFor(localIsBlack: Boolean, context: android.content.Context? = null): String {
-    val localWon = (this == MatchResult.BLACK_WIN && localIsBlack) || (this == MatchResult.WHITE_WIN && !localIsBlack)
-    return when {
-        this == MatchResult.DRAW -> context?.getString(R.string.result_draw) ?: "引き分け"
-        localWon -> context?.getString(R.string.result_win) ?: "勝ち"
-        else -> context?.getString(R.string.result_loss) ?: "負け"
-    }
-}
-
 private fun MatchResult.userLabel(context: android.content.Context? = null): String = when (this) {
     MatchResult.BLACK_WIN -> context?.getString(R.string.black_win) ?: "黒勝ち"
     MatchResult.WHITE_WIN -> context?.getString(R.string.white_win) ?: "白勝ち"
@@ -486,94 +176,6 @@ private fun FinishReason.userLabel(context: android.content.Context? = null): St
 private fun formatDate(epochMillis: Long): String = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
     .withZone(ZoneId.systemDefault())
     .format(Instant.ofEpochMilli(epochMillis))
-
-@Composable
-internal fun OnlineRecordsScreen(
-    userId: String,
-    repository: GameRecordRepository,
-    localStore: LocalGameRecordStore,
-    onBack: () -> Unit,
-    onReview: (ReviewInput) -> Unit,
-) {
-    val context = LocalContext.current
-    var recordsState by remember { mutableStateOf<OnlineRecordsState>(OnlineRecordsState.Idle) }
-    val scope = rememberCoroutineScope()
-    val snackbar = remember { SnackbarHostState() }
-
-    suspend fun loadRecords() {
-        recordsState = OnlineRecordsState.Loading
-        recordsState = loadOnlineRecords(repository, userId, limit = 50)
-    }
-
-    LaunchedEffect(userId, repository) {
-        loadRecords()
-    }
-    Box(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(ChanrivaSpacing.page),
-            verticalArrangement = Arrangement.spacedBy(ChanrivaSpacing.compact),
-        ) {
-            ScreenHeader(appString(R.string.online_records), onBack)
-            Text(appString(R.string.online_records_note), style = MaterialTheme.typography.bodySmall)
-            when (val state = recordsState) {
-                OnlineRecordsState.Idle -> Unit
-                OnlineRecordsState.Loading -> Text(appString(R.string.loading))
-                OnlineRecordsState.Empty -> Text(appString(R.string.online_records_none))
-                is OnlineRecordsState.Error -> {
-                    Text(
-                        appString(
-                            if (state.kind == OnlineRecordsErrorKind.TIMEOUT) {
-                                R.string.online_records_timeout
-                            } else {
-                                R.string.online_records_load_failed
-                            },
-                        ),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                    OutlinedButton(onClick = { scope.launch { loadRecords() } }) {
-                        Text(appString(R.string.retry))
-                    }
-                }
-                is OnlineRecordsState.Success -> state.records.forEach { record ->
-                    val localIsBlack = record.players.first() == userId
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("${record.result.labelFor(localIsBlack, context)} / ${appString(if (localIsBlack) R.string.black else R.string.white)}")
-                            Text("${record.finishReason.userLabel(context)} / ${formatDate(record.finishedAtEpochMillis)}")
-                            Text("${appString(R.string.move_count, record.moves.size)} / ${CanonicalMoves.encode(record.moves)}", style = MaterialTheme.typography.bodySmall)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(
-                                    onClick = {
-                                        onReview(
-                                            ReviewInput(
-                                                id = record.matchId,
-                                                moves = record.moves,
-                                                title = context.getString(R.string.online_records),
-                                                result = record.result,
-                                                finishReason = record.finishReason,
-                                                finishedAtEpochMillis = record.finishedAtEpochMillis,
-                                            ),
-                                        )
-                                    },
-                                ) { Text(appString(R.string.open_record)) }
-                                OutlinedButton(
-                                    onClick = {
-                                        scope.launch {
-                                            runCatching { localStore.save(record.toLocalCopy(userId)) }
-                                                .onSuccess { snackbar.showSnackbar(context.getString(R.string.saved_to_device)) }
-                                                .onFailure { snackbar.showSnackbar(it.message ?: context.getString(R.string.save_to_device_failed)) }
-                                        }
-                                    },
-                                ) { Text(appString(R.string.save_to_device)) }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
-    }
-}
 
 @Composable
 internal fun OfflineRecordsScreen(
@@ -725,8 +327,6 @@ internal fun ReviewScreenV2(
     settingsStore: EdaxSettingsStore,
     engine: ProductionAnalysisEngine,
     localStore: LocalGameRecordStore,
-    researchParticipationRepository: ResearchParticipationRepository?,
-    researchPositionRepository: ResearchPositionRepository?,
     onBack: () -> Unit,
     onOpenCommonSettings: () -> Unit,
     onSaveMemo: ((String?) -> Unit)? = null,
@@ -893,14 +493,24 @@ internal fun ReviewScreenV2(
             }
         }
         OutlinedButton(
-            onClick = { requested = !running; analysisRun++ },
+            onClick = {
+                if (running) {
+                    guard.invalidate()
+                    requested = false
+                    running = false
+                    engine.cancel()
+                    message = analysisCancelled
+                } else {
+                    requested = true
+                    analysisRun++
+                }
+            },
             enabled = status.nativeAvailable && analysisIssue == null,
             modifier = Modifier.fillMaxWidth(),
         ) { Text(appString(if (running) R.string.cancel_analysis else R.string.analyze_all_legal_moves)) }
         Text(message)
         variationSaveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         result?.evaluations.orEmpty().forEach { evaluation -> Text("${evaluation.move.coordinateLabel()} ${formatEvaluation(evaluation.score.value)}", style = MaterialTheme.typography.bodySmall) }
-        if (researchParticipationRepository != null && researchPositionRepository != null) ResearchReviewPanel(state, researchParticipationRepository, researchPositionRepository)
     }
     if (showMemoDialog) {
         AlertDialog(
@@ -925,7 +535,7 @@ private fun LocalRecordType.displayLabel(context: android.content.Context? = nul
     LocalRecordType.LOCAL_HUMAN -> context?.getString(R.string.human_record) ?: "対人"
     LocalRecordType.LOCAL_AI -> "AI"
     LocalRecordType.RESEARCH_LINE -> context?.getString(R.string.research_record) ?: "研究"
-    LocalRecordType.ONLINE_SAVED -> context?.getString(R.string.online_records) ?: "オンライン対局"
+    LocalRecordType.ONLINE_SAVED -> context?.getString(R.string.online_match_saved) ?: "オンライン対局（端末保存）"
     LocalRecordType.PEOPLE_PLAY -> context?.getString(R.string.people_play_record) ?: "ふたり対戦"
 }
 

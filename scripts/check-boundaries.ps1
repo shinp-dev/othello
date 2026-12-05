@@ -1,4 +1,4 @@
-$liveModules = @('feature/match', 'feature/matchmaking', 'transport/webrtc')
+$liveModules = @('feature/match')
 foreach ($liveModule in $liveModules) {
     $liveSources = Get-ChildItem -Path "$liveModule/src" -Recurse -File -ErrorAction SilentlyContinue
     $violations = $liveSources | Select-String -Pattern 'analysis|edax|research' -CaseSensitive
@@ -29,42 +29,15 @@ $allSources = Get-ChildItem -Path . -Recurse -File -Include *.kt,*.java -ErrorAc
 $supabaseLeaks = $allSources | Select-String -Pattern 'io\.github\.jan\.supabase' -CaseSensitive
 if ($supabaseLeaks) { $supabaseLeaks | ForEach-Object { Write-Error "Supabase SDK leaked outside data:supabase: $_" }; exit 1 }
 $webrtcLeaks = $allSources | Select-String -Pattern 'org\.webrtc' -CaseSensitive
-if ($webrtcLeaks) { $webrtcLeaks | ForEach-Object { Write-Error "WebRTC SDK leaked outside transport:webrtc: $_" }; exit 1 }
+if ($webrtcLeaks) { $webrtcLeaks | ForEach-Object { Write-Error "Retired WebRTC SDK must not be imported: $_" }; exit 1 }
 $supabaseBuild = Get-Content 'data/supabase/build.gradle.kts' -Raw
 if ($supabaseBuild -match '(?m)^\s*api\((platform\(|"io\.github\.jan\.supabase|"io\.ktor)') {
     Write-Error 'Supabase SDK and Ktor dependencies must remain implementation-only'; exit 1
 }
-if ($supabaseBuild -notmatch 'io\.ktor:ktor-client-okhttp' -or $supabaseBuild -match 'io\.ktor:ktor-client-android') {
-    Write-Error 'Supabase Realtime requires a WebSocket-capable Ktor engine (OkHttp)'; exit 1
-}
 $supabaseSource = Get-Content 'data/supabase/src/main/kotlin/com/example/othello/data/supabase/SupabaseContracts.kt' -Raw
-$releaseRpcPatterns = @(
-    '(?s)rpc\("enqueue_or_match_v2".{0,200}?decodeList<EnqueueRow>\(\)\s*\.single\(\)',
-    '(?s)rpc\("cancel_waiting_v2".{0,200}?decodeList<ClaimRow>\(\)\s*\.singleOrNullForRpc\("cancel_waiting_v2"\)',
-    '(?s)rpc\("claim_active_match_v2"\).{0,160}?decodeList<ClaimRow>\(\)\s*\.singleOrNullForRpc\("claim_active_match_v2"\)',
-    '(?s)rpcName\s*=\s*"ack_match_started_v2".{0,300}?releaseStartStateRpc\(context\).{0,300}?client\.postgrest\.rpc\(',
-    '(?s)rpcName\s*=\s*"get_release_match_state_v2".{0,300}?releaseStartStateRpc\(context\).{0,300}?client\.postgrest\.rpc\(',
-    '(?s)rpc\("abandon_match_v2".{0,160}?decodeAs<String>\(\)',
-    '(?s)rpc\(\s*"submit_match_result_v2".{0,800}?decodeList<ReleaseResultRow>\(\)\.single\(\)',
-    '(?s)rpcName\s*=\s*"resume_match_v2".{0,300}?releaseStartStateRpc\(context\).{0,300}?client\.postgrest\.rpc\(',
-    '(?s)response\.decodeList<ReleaseMatchStateRow>\(\).{0,1200}?rows\.single\(\)',
-    '(?s)rpc\(name, AckParams\(matchId\.requireUuid\(\)\)\).{0,120}?decodeList<ReleaseMatchStateRow>\(\)\s*\.single\(\)',
-    '"reconcile_match_v2"',
-    '"publish_match_signal_v2"'
-)
-$missingReleaseContracts = $releaseRpcPatterns | Where-Object { $supabaseSource -notmatch $_ }
-if ($missingReleaseContracts) {
-    $missingReleaseContracts | ForEach-Object { Write-Error "Release-v2 PostgREST RPC/decode contract is missing: $_" }
-    exit 1
-}
-$legacyAndroidRpc = $supabaseSource | Select-String -Pattern '"(enqueue_or_match|claim_waiting_match|cancel_waiting|heartbeat_waiting|reconcile_expired_active_match_for_user|ack_match_started|abandon_match|submit_match_result|get_match_start_state)"'
-if ($legacyAndroidRpc) {
-    $legacyAndroidRpc | ForEach-Object { Write-Error "Android release client must not call a protocol-v1 RPC: $_" }
-    exit 1
-}
-$appManifest = Get-Content 'app/src/main/AndroidManifest.xml' -Raw
-if ($appManifest -notmatch 'android\.permission\.ACCESS_NETWORK_STATE') {
-    Write-Error 'WebRTC NetworkMonitor requires ACCESS_NETWORK_STATE'; exit 1
+$retiredRpc = $supabaseSource | Select-String -Pattern '"(enqueue_or_match(?:_v2)?|claim_active_match_v2|publish_match_signal_v2|get_research_participation_status|set_research_participation|get_research_position|game_records)"'
+if ($retiredRpc) {
+    Write-Error 'Retired online game, online record, and research endpoints must not be called by Android'; exit 1
 }
 $designSystemBuild = Get-Content 'core/designsystem/build.gradle.kts' -Raw
 if ($designSystemBuild -notmatch 'org\.jetbrains\.kotlin\.plugin\.compose') {

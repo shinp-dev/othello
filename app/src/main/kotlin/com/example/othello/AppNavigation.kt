@@ -15,7 +15,6 @@ internal enum class AppDestination(@StringRes val labelRes: Int, @StringRes val 
     STUDY(R.string.study, R.string.study_short),
     SETTINGS(R.string.settings, R.string.settings_short),
     MORE(R.string.more, R.string.more_short),
-    ONLINE_RECORDS(R.string.online_records),
     OFFLINE_RECORDS(R.string.offline_records),
     POSITION_REVIEW_HOME(R.string.position_review),
     POSITION_REVIEW_INPUT(R.string.new_position_review),
@@ -30,8 +29,6 @@ internal enum class AppDestination(@StringRes val labelRes: Int, @StringRes val 
     REVIEW_SETTINGS(R.string.review_settings),
     COMMON_SETTINGS(R.string.common_settings),
     LOCAL_AI_SETUP(R.string.local_ai_setup),
-    RESEARCH_SETTINGS(R.string.research_participation),
-    RESEARCH_INFO(R.string.research_info),
     ABOUT(R.string.about_app),
     OSS_LICENSES(R.string.oss_licenses),
     EDAX_LICENSE(R.string.edax_license),
@@ -48,21 +45,18 @@ internal fun backDestination(
     current: AppDestination,
     reviewParent: AppDestination = AppDestination.PLAY,
     commonSettingsParent: AppDestination = AppDestination.PLAY,
-    researchSettingsParent: AppDestination = AppDestination.PLAY,
 ): AppDestination? = when (current) {
     AppDestination.PLAY -> null
     AppDestination.STUDY,
     AppDestination.SETTINGS,
     AppDestination.MORE,
     AppDestination.LOCAL_AI_SETUP,
-    AppDestination.ONLINE_RECORDS,
     AppDestination.OFFLINE_RECORDS,
     AppDestination.POSITION_REVIEW_HOME -> AppDestination.PLAY
     AppDestination.POSITION_REVIEW_INPUT,
     AppDestination.POSITION_REVIEW -> AppDestination.POSITION_REVIEW_HOME
     AppDestination.THEORY_EXPLORATION -> AppDestination.PLAY
     AppDestination.REVIEW -> reviewParent
-    AppDestination.RESEARCH_INFO,
     AppDestination.ABOUT -> AppDestination.MORE
     AppDestination.ACCOUNT -> AppDestination.MORE
     AppDestination.ACCOUNT_DELETION -> AppDestination.ACCOUNT
@@ -70,7 +64,6 @@ internal fun backDestination(
     AppDestination.AI_MATCH_SETTINGS,
     AppDestination.MATCH_COMMON_SETTINGS -> AppDestination.MATCH_SETTINGS
     AppDestination.REVIEW_SETTINGS -> AppDestination.PLAY
-    AppDestination.RESEARCH_SETTINGS -> researchSettingsParent
     AppDestination.COMMON_SETTINGS -> commonSettingsParent
     AppDestination.OSS_LICENSES -> AppDestination.ABOUT
     AppDestination.EDAX_LICENSE,

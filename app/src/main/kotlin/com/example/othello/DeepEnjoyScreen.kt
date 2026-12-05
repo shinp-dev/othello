@@ -41,7 +41,6 @@ private val DeepBattle = Color(0xFF37A7D2)
 private val DeepStudy = Color(0xFF8168E7)
 private val DeepSettings = Color(0xFFD9B75E)
 private val DeepAction = Color(0xFF5F9DFF)
-private val DeepDisabled = Color(0xFF718096)
 private val DeepPanel = Color(0xE60B1522)
 
 @Composable
@@ -97,11 +96,6 @@ internal fun DeepEnjoyScreen(
                     iconRes = R.drawable.ic_deep_two_player,
                     onClick = onLocalHumanStart,
                 )
-                DeepActionRow(
-                    title = appString(R.string.play_online),
-                    iconRes = R.drawable.ic_deep_online,
-                    onClick = null,
-                )
             }
 
             DeepSectionCard(
@@ -121,19 +115,9 @@ internal fun DeepEnjoyScreen(
                     onClick = onTheoryExploration,
                 )
                 DeepActionRow(
-                    title = appString(R.string.online_records),
-                    iconRes = R.drawable.ic_deep_online_record,
-                    onClick = null,
-                )
-                DeepActionRow(
                     title = appString(R.string.offline_records),
                     iconRes = R.drawable.ic_deep_offline_record,
                     onClick = onOfflineRecords,
-                )
-                DeepActionRow(
-                    title = appString(R.string.research_participation),
-                    iconRes = R.drawable.ic_deep_research,
-                    onClick = null,
                 )
             }
 
@@ -283,29 +267,26 @@ private fun DeepSectionCard(
 private fun DeepActionRow(
     title: String,
     @DrawableRes iconRes: Int,
-    onClick: (() -> Unit)?,
+    onClick: () -> Unit,
 ) {
-    val enabled = onClick != null
-    val foreground = if (enabled) ChanrivaColors.textPrimary else ChanrivaColors.textDisabled
-    val iconTint = if (enabled) Color(0xFF68A9FF) else DeepDisabled
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(64.dp)
-            .clickable(enabled = enabled, onClick = { onClick?.invoke() })
+            .clickable(onClick = onClick)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             painter = painterResource(iconRes),
             contentDescription = null,
-            tint = iconTint,
+            tint = Color(0xFF68A9FF),
             modifier = Modifier.size(25.dp),
         )
         Spacer(Modifier.size(14.dp))
         Text(
             text = title,
-            color = foreground,
+            color = ChanrivaColors.textPrimary,
             fontSize = 17.sp,
             lineHeight = 21.sp,
             modifier = Modifier.weight(1f),
@@ -313,12 +294,10 @@ private fun DeepActionRow(
             overflow = TextOverflow.Ellipsis,
         )
         Icon(
-            painter = painterResource(
-                if (enabled) R.drawable.ic_deep_chevron else R.drawable.ic_deep_close,
-            ),
-            contentDescription = if (enabled) null else appString(R.string.deep_feature_closed),
-            tint = if (enabled) DeepAction else DeepDisabled,
-            modifier = Modifier.size(if (enabled) 22.dp else 24.dp),
+            painter = painterResource(R.drawable.ic_deep_chevron),
+            contentDescription = null,
+            tint = DeepAction,
+            modifier = Modifier.size(22.dp),
         )
     }
 }

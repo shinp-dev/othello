@@ -9,7 +9,6 @@ import com.example.othello.game.MoveOutcome
 import com.example.othello.game.Position
 import com.example.othello.game.TurnResolver
 import com.example.othello.records.FinishReason
-import com.example.othello.records.GameRecord
 import com.example.othello.records.MatchResult
 
 data class Variation(val parentPly: Int, val moves: List<Position?>)
@@ -33,17 +32,6 @@ data class ReviewInput(
 )
 
 class ReviewSession(private val input: ReviewInput) {
-    constructor(record: GameRecord) : this(
-        ReviewInput(
-            id = record.matchId,
-            moves = record.moves,
-            title = "オンライン棋譜",
-            result = record.result,
-            finishReason = record.finishReason,
-            finishedAtEpochMillis = record.finishedAtEpochMillis,
-        ),
-    )
-
     private val states = buildStates(input.moves)
     private val variations = mutableListOf<Variation>()
     private var variationParentPly: Int? = null

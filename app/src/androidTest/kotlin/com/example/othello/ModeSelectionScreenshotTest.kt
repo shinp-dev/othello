@@ -10,8 +10,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.othello.designsystem.OthelloTheme
 import java.util.Locale
@@ -41,7 +44,7 @@ class ModeSelectionScreenshotTest {
             localizedContext.getString(R.string.enjoy_deeply_accessibility),
         )
         val selectedModes = mutableListOf<AppMode>()
-        var realEventClicks = 0
+        var peopleClicks = 0
 
         composeRule.setContent {
             CompositionLocalProvider(
@@ -51,18 +54,24 @@ class ModeSelectionScreenshotTest {
                 OthelloTheme {
                     ModeSelectionScreen(
                         onSelect = { selectedModes += it },
-                        onPeopleAndEnjoy = { realEventClicks++ },
+                        onPeopleAndEnjoy = { peopleClicks++ },
                     )
                 }
             }
         }
-        choices.forEach { composeRule.onNodeWithContentDescription(it).assertHasClickAction() }
+        choices.forEach {
+            composeRule.onNodeWithContentDescription(it).assertHasClickAction().assertIsDisplayed()
+        }
         composeRule.waitForIdle()
         saveScreenshot("mode-$language-${width}dp.png")
-        choices.forEach { composeRule.onNodeWithContentDescription(it).performClick() }
+        // Tap the photo itself, not the heading or chevron: the whole chapter is a button.
+        listOf("casual", "people", "deep").forEach { chapter ->
+            composeRule.onNodeWithTag("home-chapter-$chapter-photo", useUnmergedTree = true)
+                .assertIsDisplayed().performTouchInput { click(center) }
+        }
         composeRule.runOnIdle {
             assertEquals(listOf(AppMode.STANDARD, AppMode.ADVANCED), selectedModes)
-            assertEquals(1, realEventClicks)
+            assertEquals(1, peopleClicks)
         }
     }
 
@@ -70,19 +79,14 @@ class ModeSelectionScreenshotTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         var bitmap = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
         // Compose semantics may be ready a frame before the emulator display buffer updates.
+        val paper = android.graphics.Color.rgb(247, 243, 234)
         for (attempt in 0 until 20) {
-            val pixel = bitmap.getPixel(5, bitmap.height / 2)
-            if (android.graphics.Color.red(pixel) < 100 &&
-                android.graphics.Color.green(pixel) < 100 &&
-                android.graphics.Color.blue(pixel) < 130
-            ) break
+            if (bitmap.getPixel(5, bitmap.height / 2) == paper) break
             bitmap.recycle()
             Thread.sleep(100)
             bitmap = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
         }
-        check(android.graphics.Color.red(bitmap.getPixel(5, bitmap.height / 2)) < 100) {
-            "Emulator screenshot is still blank"
-        }
+        assertEquals("Emulator screenshot did not render the paper margin", paper, bitmap.getPixel(5, bitmap.height / 2))
         val context = instrumentation.targetContext
         val uri = checkNotNull(context.contentResolver.insert(
             MediaStore.Downloads.EXTERNAL_CONTENT_URI,

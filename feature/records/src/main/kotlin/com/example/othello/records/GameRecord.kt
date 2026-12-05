@@ -12,42 +12,6 @@ import kotlinx.serialization.json.Json
 enum class FinishReason { NORMAL, RESIGNATION, TIMEOUT, DISCONNECT, DISPUTED }
 enum class MatchResult { BLACK_WIN, WHITE_WIN, DRAW }
 
-data class GameRecord(
-    val matchId: String,
-    val players: List<String>,
-    val moves: List<Position?>,
-    val result: MatchResult,
-    val startedAtEpochMillis: Long,
-    val finishedAtEpochMillis: Long,
-    val timeControl: String,
-    val finishReason: FinishReason,
-    val finalPositionHash: String? = null,
-) {
-    init {
-        require(players.size == 2 && players.distinct().size == 2)
-        require(moves.size <= 120)
-        require(finalPositionHash == null || FINAL_POSITION_HASH.matches(finalPositionHash))
-    }
-
-    val blackPlayerId: String get() = players[0]
-    val whitePlayerId: String get() = players[1]
-
-    private companion object {
-        val FINAL_POSITION_HASH = Regex("^[0-9a-f]{16}:[0-2]:[0-2]:[0-9]{1,3}$")
-    }
-}
-
-fun MatchResult.toDisc(): Disc? = when (this) {
-    MatchResult.BLACK_WIN -> Disc.BLACK
-    MatchResult.WHITE_WIN -> Disc.WHITE
-    MatchResult.DRAW -> null
-}
-
-interface GameRecordRepository {
-    suspend fun recent(userId: String, limit: Int = 50): List<GameRecord>
-    suspend fun get(matchId: String): GameRecord
-}
-
 enum class LocalRecordType { LOCAL_HUMAN, LOCAL_AI, RESEARCH_LINE, ONLINE_SAVED, PEOPLE_PLAY }
 
 @Serializable enum class PeoplePlayLocalResult { BLACK_WIN, WHITE_WIN, DRAW, NO_CONTEST }
@@ -81,7 +45,7 @@ data class PeoplePlayLocalMetadata(
     }
 }
 
-/** A device-only record. It never enters the Server GameRecord repository. */
+/** A device-only record, including copies saved by previous app versions. */
 data class LocalGameRecord(
     val localId: String,
     val moves: List<Position?>,
@@ -201,22 +165,6 @@ object LocalGameRecordJson {
 }
 
 /** Creates an idempotent, device-only copy without writing anything to the server repository. */
-fun GameRecord.toLocalCopy(userId: String): LocalGameRecord {
-    require(matchId.isNotBlank()) { "online record requires matchId" }
-    val playerIndex = players.indexOf(userId)
-    require(playerIndex >= 0) { "user is not a player in this record" }
-    return LocalGameRecord(
-        localId = "online:$matchId",
-        moves = moves,
-        createdAtEpochMillis = finishedAtEpochMillis,
-        type = LocalRecordType.ONLINE_SAVED,
-        result = result,
-        finishReason = finishReason,
-        playerDisc = if (playerIndex == 0) Disc.BLACK else Disc.WHITE,
-        sourceMatchId = matchId,
-    )
-}
-
 data class LocalGameRecordDecodeResult(
     val records: List<LocalGameRecord>,
     val corruptLines: List<String>,

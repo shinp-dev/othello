@@ -1,7 +1,6 @@
 package com.example.othello
 
 import java.io.File
-import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Test
@@ -12,13 +11,12 @@ class GuiInformationArchitectureContractTest {
     private val analysis = File("src/main/kotlin/com/example/othello/AnalysisScreens.kt").readText()
     private val topLevel = File("src/main/kotlin/com/example/othello/TopLevelScreens.kt").readText()
     private val deep = File("src/main/kotlin/com/example/othello/DeepEnjoyScreen.kt").readText()
-    private val research = File("src/main/kotlin/com/example/othello/ResearchSettingsScreen.kt").readText()
     private val positionReview = File("src/main/kotlin/com/example/othello/PositionReviewScreens.kt").readText()
     private val theoryExploration = File("src/main/kotlin/com/example/othello/TheoryExplorationScreens.kt").readText()
     private val theoryBoardText = File("src/main/kotlin/com/example/othello/TheoryBoardTextSettings.kt").readText()
 
     @Test
-    fun deepHomeCombinesPlayReviewAndSettingsWithThreeClosedFeatures() {
+    fun deepHomeKeepsPlayReviewAndSettingsWithoutRetiredFeatures() {
         assertTrue("R.string.deep_battle_section" in deep)
         assertTrue("R.string.deep_review_section" in deep)
         assertTrue("R.string.deep_settings_section" in deep)
@@ -30,17 +28,16 @@ class GuiInformationArchitectureContractTest {
         assertTrue("R.string.match_settings" in deep)
         assertTrue("R.string.review_settings" in deep)
         assertTrue("R.string.common_settings" in deep)
-        assertEquals(3, deep.split("onClick = null").size - 1)
-        assertTrue("R.drawable.ic_deep_close" in deep)
-        assertTrue("R.string.play_online" in deep)
-        assertTrue("R.string.online_records" in deep)
-        assertTrue("R.string.research_participation" in deep)
+        assertFalse("onClick = null" in deep)
+        assertFalse("R.string.play_online" in deep)
+        assertFalse("R.string.online_records" in deep)
+        assertFalse("R.string.research_participation" in deep)
     }
 
     @Test
     fun deepModeHasNoBottomTabBarAndScoreHeaderKeepsModeOutOfTheFourthColumn() {
         val advancedBody = main.substringAfter("private fun AuthenticatedApp(")
-            .substringBefore("@Composable\nprivate fun OnlineMatchScreen")
+            .substringBefore("private fun LocalMatchScreen(")
         val score = main.substringAfter("private fun ScoreHeader(game:")
             .substringBefore("private fun OthelloBoard")
         assertFalse("ChanrivaBottomNavigation(" in advancedBody)
@@ -70,14 +67,11 @@ class GuiInformationArchitectureContractTest {
     }
 
     @Test
-    fun webRowsAreMarkedAndResearchSettingsAvoidInternalModelTerms() {
+    fun webRowsAreMarked() {
         val components = File("../core/designsystem/src/main/java/com/example/othello/designsystem/ChanrivaComponents.kt").readText()
         assertTrue(components.contains("trailingLabel: String?"))
         assertTrue(analysis.contains("R.string.edax_about"))
         assertTrue(analysis.contains("trailingLabel = \"Web\""))
-        assertFalse(research.contains("研究subject:"))
-        assertFalse(research.contains("参加period:"))
-        assertTrue(research.contains("R.string.research_link"))
     }
 
     @Test
@@ -91,7 +85,6 @@ class GuiInformationArchitectureContractTest {
         assertTrue(analysis.contains("fontSize = 11.sp"))
         assertTrue(analysis.contains("color = ChanrivaColors.accent"))
         assertFalse(analysis.contains("Text(appString(R.string.app_name), style = MaterialTheme.typography.labelLarge"))
-        assertFalse(research.substringBefore("if (showConsentDialog)").contains("R.string.confirm_consent"))
     }
 
     @Test

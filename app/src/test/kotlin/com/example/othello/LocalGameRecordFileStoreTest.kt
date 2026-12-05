@@ -4,9 +4,7 @@ import com.example.othello.game.Position
 import com.example.othello.records.LocalGameRecord
 import com.example.othello.records.LocalRecordType
 import com.example.othello.records.FinishReason
-import com.example.othello.records.GameRecord
 import com.example.othello.records.MatchResult
-import com.example.othello.records.toLocalCopy
 import java.io.File
 import java.nio.file.Files
 import org.junit.Test
@@ -90,24 +88,22 @@ class LocalGameRecordFileStoreTest {
     }
 
     @Test
-    fun onlineCopySavesLocallyAndRepeatedSaveDoesNotDuplicate() = runBlocking {
+    fun legacyOnlineCopyRemainsReadableAndDoesNotDuplicate() = runBlocking {
         val root = Files.createTempDirectory("online-local-record-store").toFile()
         try {
             val store = JsonFileLocalGameRecordStore(File(root, "local-game-records.jsonl"))
-            val online = GameRecord(
-                matchId = "server-match",
-                players = listOf("me", "opponent"),
+            val copy = LocalGameRecord(
+                localId = "online:server-match",
                 moves = listOf(Position(2, 3)),
+                createdAtEpochMillis = 2,
+                type = LocalRecordType.ONLINE_SAVED,
                 result = MatchResult.BLACK_WIN,
-                startedAtEpochMillis = 1,
-                finishedAtEpochMillis = 2,
-                timeControl = "300000",
                 finishReason = FinishReason.NORMAL,
+                sourceMatchId = "server-match",
             )
-            val copy = online.toLocalCopy("me")
 
             store.save(copy)
-            store.save(online.toLocalCopy("me"))
+            store.save(copy)
 
             assertEquals(listOf(copy), store.list())
             assertEquals("server-match", store.list().single().sourceMatchId)

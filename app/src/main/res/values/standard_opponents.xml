@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="standard_ai_pack_label">Opponent pack</string>
-    <string name="standard_ai_animal_pack_name">Animal Challenge</string>
+    <string name="standard_ai_animal_pack_name">Animals</string>
     <plurals name="standard_ai_animal_pack_supporting">
         <item quantity="one">Take on %1$d animal opponent</item>
         <item quantity="other">Take on %1$d animal opponents, from friendly to wild</item>
@@ -25,12 +25,12 @@
     <string name="standard_ai_opponent_status_selected">Selected</string>
     <string name="standard_ai_opponent_status_available">Available</string>
     <string name="standard_ai_start_opponent">Play Lv%1$d · %2$s</string>
-    <string name="standard_ai_pack_preview_description">Opponents in the Animal Challenge pack</string>
+    <string name="standard_ai_pack_preview_description">Animal opponents</string>
     <string name="standard_ai_opponent_named_description">%1$s, AI opponent at level %2$d</string>
     <string name="standard_ai_collection_progress">Defeated %1$d / %2$d</string>
     <string name="standard_ai_next_reward_opponent">Win this match to reveal the next opponent</string>
     <string name="standard_ai_next_reward_wild">One more win unlocks the Wild stage</string>
-    <string name="standard_ai_next_reward_conquer">One more win conquers the Animal Challenge</string>
+    <string name="standard_ai_next_reward_conquer">One more win defeats all the animals</string>
     <string name="standard_ai_opponent_unknown">\?\?\?</string>
     <string name="standard_ai_opponent_status_teaser">NEXT</string>
     <string name="standard_ai_locked_opponent_description">Locked AI opponent at level %1$d</string>
@@ -44,4 +44,10 @@
     <string name="standard_ai_wild_stage_title">...it is not over yet</string>
     <string name="standard_ai_wild_stage_unlocked">WILD STAGE UNLOCKED</string>
     <string name="standard_ai_wild_stage_appeared">%1$s appeared!</string>
+    <string name="standard_ai_animal_choose_one">Choose one animal to play</string>
+    <string name="standard_ai_animal_photo_previous">Previous photo</string>
+    <string name="standard_ai_animal_photo_next">Next photo</string>
+    <string name="standard_ai_animal_photo_number">Photo %1$d of %2$d</string>
+    <string name="standard_ai_animal_previous">Previous animal</string>
+    <string name="standard_ai_animal_next">Next animal</string>
 </resources>

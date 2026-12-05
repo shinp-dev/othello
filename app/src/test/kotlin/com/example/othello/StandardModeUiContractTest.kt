@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 import org.junit.Test
 
 class StandardModeUiContractTest {
-    private val source = File("src/main/kotlin/com/example/othello/StandardModeNavigation.kt").readText()
+    private val source = File("src/main/kotlin/com/example/othello/StandardModeNavigation.kt").readText().replace("\r\n", "\n")
 
     @Test
     fun bootstrapGatesStandardHomeFeaturesButNotTheIndependentRealEvent() {
@@ -38,43 +38,18 @@ class StandardModeUiContractTest {
     }
 
     @Test
-    fun standardHomeContainsOnlyTheTwoChallengesAndWinningTips() {
-        val home = source.substringAfter("internal fun StandardHomeScreen(")
-            .substringBefore("@Composable\nprivate fun StandardHomeFeatureCard")
-        assertTrue("opponents.pack(\"animal\")" in home)
-        assertTrue("opponents.pack(\"lione-boss\")" in home)
+    fun standardHomePagesReflectVisibleCatalogWithoutHardCodedSlots() {
+        val home = File("src/main/kotlin/com/example/othello/StandardPhotobook.kt").readText()
+        assertTrue("opponents.visiblePacks()" in home)
+        assertTrue("HorizontalPager(" in home)
+        assertTrue("key = { packs[it].definition.id }" in home)
+        assertTrue("onPackSelected(pack.definition.id)" in home)
+        assertTrue("opponentText(definition.title)" in home)
         assertTrue("R.string.standard_home_animals_title" in home)
         assertTrue("R.string.standard_home_king_title" in home)
         assertTrue("R.string.standard_winning_tips_title" in home)
-        assertTrue("StandardHomeTipsCard(" in home)
-        assertFalse("onGacha" in home)
-        assertFalse("onCollection" in home)
+        assertFalse("opponents.pack(" in home)
         assertFalse("onSwitchMode" in home)
-        assertFalse("R.string.standard_mode" in home)
-    }
-
-    @Test
-    fun cardsUseTheAssignedBackgroundsAndSharedClickableTreatment() {
-        val home = source.substringAfter("internal fun StandardHomeScreen(")
-            .substringBefore("@Composable\nprivate fun StandardHomeFeatureCard")
-        val feature = source.substringAfter("private fun StandardHomeFeatureCard(")
-            .substringBefore("@Composable\nprivate fun StandardHomeTipsCard")
-        val tips = source.substringAfter("private fun StandardHomeTipsCard(")
-            .substringBefore("@Composable\nprivate fun StandardHomeArrow")
-        assertTrue("R.drawable.standard_screen_bg" in home)
-        assertTrue("R.drawable.card_animals_bg" in home)
-        assertTrue("R.drawable.card_lion_bg" in home)
-        assertTrue("R.drawable.card_tips_bg" in tips)
-        assertTrue("animalPack.image(animalPack.definition.banner)" in home)
-        assertTrue("kingPack.image(kingPack.definition.banner)" in home)
-        assertTrue("contentScale = ContentScale.Fit" in feature)
-        assertTrue("Brush.horizontalGradient" in feature)
-        assertTrue("StandardHomeArrow(" in feature)
-        assertTrue("StandardHomeArrow(" in tips)
-        assertTrue("Card(\n        onClick = onClick" in feature)
-        assertTrue("Card(\n        onClick = onClick" in tips)
-        assertTrue("RoundedCornerShape(20.dp)" in source)
-        assertTrue("verticalScroll(rememberScrollState())" in home)
     }
 
     @Test

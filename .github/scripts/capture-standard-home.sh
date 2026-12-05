@@ -17,3 +17,12 @@ for width in 320 360 390; do
 done
 
 echo "Verified all StandardHomeScreen screenshot widths: 320dp, 360dp, 390dp"
+
+## Run the casual entry transitions with controlled cold, cached, and absent photos.
+./gradlew :app:connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.example.othello.StandardPhotobookEntryUiTest
+
+# Run the catalog regression and the opt-in check using the actual published pack.
+./gradlew :app:connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.example.othello.OpponentPackHomeUiTest \
+  -Pandroid.testInstrumentationRunnerArguments.liveOpponentPacks=true

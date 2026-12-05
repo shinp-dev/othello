@@ -7,6 +7,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -48,19 +50,20 @@ class StandardAiPlayerSelectionUiTest {
                         onPlayerSelected = {},
                         onStart = {},
                         onBack = {},
+                        loadRemotePhotos = false,
                     )
                 }
             }
         }
 
-        composeRule.onNodeWithText("1体のどうぶつAIに挑戦").assertExists()
+        composeRule.onNodeWithText("一緒に打つどうぶつを選ぶ").assertExists()
         composeRule.onNodeWithText("1 / 1").assertExists()
         composeRule.onNodeWithTag("standard-ai-player-animal-chick", useUnmergedTree = true).assertExists()
         composeRule.onNodeWithTag("standard-ai-player-animal-rabbit", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
-    fun initialProgressShowsFirstOpponentAndNextLockedState() {
+    fun initialProgressShowsOneOpponentAndNonWrappingControls() {
         composeRule.setContent {
             OthelloTheme {
                 StandardAiPlayerSelectionContent(
@@ -70,6 +73,7 @@ class StandardAiPlayerSelectionUiTest {
                     onPlayerSelected = {},
                     onStart = {},
                     onBack = {},
+                    loadRemotePhotos = false,
                 )
             }
         }
@@ -77,10 +81,11 @@ class StandardAiPlayerSelectionUiTest {
         composeRule.onNodeWithTag("standard-ai-opponent-carousel", useUnmergedTree = true).assertExists()
         composeRule.onNodeWithTag("standard-ai-selection-title", useUnmergedTree = true).assertExists()
         composeRule.onNodeWithTag("standard-ai-selection-subtitle", useUnmergedTree = true).assertExists()
-        composeRule.onNodeWithTag("standard-ai-selection-dots", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithTag("animal-previous").assertIsNotEnabled()
+        composeRule.onNodeWithTag("animal-next").assertIsEnabled()
         composeRule.onNodeWithText("1 / 8").assertExists()
         composeRule.onNodeWithTag("standard-ai-player-animal-chick", useUnmergedTree = true).assertExists()
-        composeRule.onNodeWithTag("standard-ai-state-animal-rabbit", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithTag("standard-ai-state-animal-rabbit", useUnmergedTree = true).assertDoesNotExist()
         composeRule.onNodeWithTag("standard-ai-player-animal-wild-elephant", useUnmergedTree = true).assertDoesNotExist()
     }
 
@@ -101,13 +106,18 @@ class StandardAiPlayerSelectionUiTest {
                     onPlayerSelected = { selected.value = it },
                     onStart = { started = selected.value },
                     onBack = {},
+                    loadRemotePhotos = false,
                 )
             }
         }
 
         composeRule.runOnIdle { assertNull(started) }
-        composeRule.onNodeWithTag("standard-ai-player-animal-wild-chick", useUnmergedTree = true).performClick()
-        composeRule.runOnIdle { assertNull(started) }
+        composeRule.onNodeWithTag("animal-photo-next").performClick()
+        composeRule.onNodeWithTag("standard-ai-player-animal-wild-chick", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.runOnIdle {
+            assertNull(started)
+            assertEquals("wild-chick", selected.value.id)
+        }
         composeRule.onNodeWithTag("standard-ai-start", useUnmergedTree = true).performClick()
         composeRule.runOnIdle { assertEquals(pack.definition.players[4], started) }
     }
@@ -124,6 +134,7 @@ class StandardAiPlayerSelectionUiTest {
                     onPlayerSelected = { selected.value = it },
                     onStart = {},
                     onBack = {},
+                    loadRemotePhotos = false,
                 )
             }
         }
@@ -135,13 +146,17 @@ class StandardAiPlayerSelectionUiTest {
         composeRule
             .onNodeWithTag("standard-ai-unlock-condition-rabbit", useUnmergedTree = true)
             .assertIsDisplayed()
-        composeRule.onNodeWithTag("standard-ai-player-animal-chick", useUnmergedTree = true).assertExists()
-        composeRule.onNodeWithTag("standard-ai-player-animal-koala", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithTag("standard-ai-player-animal-chick", useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithTag("standard-ai-player-animal-koala", useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithTag("standard-ai-player-animal-rabbit", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithTag("standard-ai-state-animal-rabbit", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("standard-ai-start").assertIsNotEnabled()
         composeRule.runOnIdle { selected.value = pack.definition.players.last() }
         composeRule.waitForIdle()
         composeRule.runOnIdle { assertEquals("wild-elephant", selected.value.id) }
         composeRule.onNodeWithTag("standard-ai-player-animal-chick", useUnmergedTree = true).assertDoesNotExist()
-        composeRule.onNodeWithTag("standard-ai-player-animal-wild-koala", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithTag("standard-ai-player-animal-wild-koala", useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithTag("animal-next").assertIsNotEnabled()
         composeRule.onNodeWithTag("standard-ai-player-animal-rabbit", useUnmergedTree = true).assertDoesNotExist()
     }
 }

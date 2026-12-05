@@ -3,7 +3,6 @@ package com.example.othello.review
 import com.example.othello.game.GameState
 import com.example.othello.game.Position
 import com.example.othello.records.FinishReason
-import com.example.othello.records.GameRecord
 import com.example.othello.records.MatchResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -12,14 +11,11 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
 class ReviewSessionTest {
-    private val record = GameRecord(
-        matchId = "record",
-        players = listOf("black", "white"),
+    private val record = ReviewInput(
+        id = "record",
         moves = listOf(Position(2, 3), Position(2, 2)),
         result = MatchResult.BLACK_WIN,
-        startedAtEpochMillis = 0,
         finishedAtEpochMillis = 1,
-        timeControl = "5m",
         finishReason = FinishReason.NORMAL,
     )
 
