@@ -287,7 +287,7 @@ internal fun StandardPhotobook(
                 state = pager,
                 modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().testTag("photobook-pager"),
                 key = { packs[it].definition.id },
-                beyondBoundsPageCount = 1,
+                beyondViewportPageCount = 1,
                 verticalAlignment = Alignment.Top,
             ) { page ->
                 val pack = packs[page]
