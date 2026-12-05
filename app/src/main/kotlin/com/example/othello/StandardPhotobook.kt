@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -176,6 +177,11 @@ internal object OpponentPhotobookMedia {
         }
     }
 
+    fun cachedIndex(): Map<String, String>? = catalog
+        ?.takeIf { android.os.SystemClock.elapsedRealtime() < it.expiresAt }?.entries
+
+    fun cachedCover(url: String): Bitmap? = coversInMemory.get(url)
+
     fun cachedFor(packId: String): Bitmap? =
         catalog?.entries?.get(packId)?.let(coversInMemory::get)
 
@@ -201,8 +207,13 @@ internal fun StandardPhotobook(
     loadRemoteCovers: Boolean,
 ) {
     val packs = opponents.visiblePacks()
-    val covers by produceState(emptyMap<String, String>(), loadRemoteCovers) {
-        if (loadRemoteCovers) value = OpponentPhotobookMedia.index()
+    // null means the remote catalog is still being resolved, not that it has no cover.
+    val covers by key(loadRemoteCovers) {
+        produceState<Map<String, String>?>(
+            if (loadRemoteCovers) OpponentPhotobookMedia.cachedIndex() else emptyMap(),
+        ) {
+            if (loadRemoteCovers && value == null) value = OpponentPhotobookMedia.index()
+        }
     }
     val start = packs.indexOfFirst { it.definition.id == initialPackId }.coerceAtLeast(0)
     val pager = rememberPagerState(initialPage = start) { packs.size }
@@ -228,10 +239,11 @@ internal fun StandardPhotobook(
                     state = pager,
                     modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().testTag("photobook-pager"),
                     key = { packs[it].definition.id },
+                    beyondViewportPageCount = 1,
                     verticalAlignment = Alignment.Top,
                 ) { page ->
                     val pack = packs[page]
-                    PhotobookLeaf(pack, page + 1, covers[pack.definition.id], plateHeight) {
+                    PhotobookLeaf(pack, page + 1, covers?.get(pack.definition.id), covers != null, plateHeight) {
                         onPackSelected(pack.definition.id)
                     }
                 }
@@ -268,8 +280,10 @@ internal fun StandardPhotobook(
     }
 }
 
+private data class CoverFrame(val bitmap: Bitmap?)
+
 @Composable
-private fun PhotobookLeaf(pack: InstalledOpponentPack, number: Int, url: String?, height: Dp, open: () -> Unit) {
+private fun PhotobookLeaf(pack: InstalledOpponentPack, number: Int, url: String?, catalogReady: Boolean, height: Dp, open: () -> Unit) {
     val definition = pack.definition
     val (title, caption, backdrop) = when (definition.id) {
         "animal" -> Triple(
@@ -284,8 +298,15 @@ private fun PhotobookLeaf(pack: InstalledOpponentPack, number: Int, url: String?
             opponentText(definition.title), opponentText(definition.description), R.drawable.standard_screen_bg,
         )
     }
-    val cover by produceState<Bitmap?>(null, url) { value = url?.let { OpponentPhotobookMedia.cover(it) } }
-    val bitmap = cover
+    // A completed request may contain null (download failed). An absent frame is pending.
+    // Key the state by URL so a different page/revision never inherits another bitmap.
+    val frame by key(url) {
+        produceState<CoverFrame?>(url?.let { OpponentPhotobookMedia.cachedCover(it) }?.let(::CoverFrame)) {
+            if (url != null && value == null) value = CoverFrame(OpponentPhotobookMedia.cover(url))
+        }
+    }
+    val bitmap = frame?.bitmap
+    val pending = !catalogReady || (url != null && frame == null)
     val label = appString(R.string.standard_photobook_open, title)
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(8.dp)).background(BookCream)) {
         Box(
@@ -297,6 +318,9 @@ private fun PhotobookLeaf(pack: InstalledOpponentPack, number: Int, url: String?
             if (bitmap != null) {
                 Image(remember(bitmap) { bitmap.asImageBitmap() }, null,
                     Modifier.fillMaxSize().testTag("photobook-remote-${definition.id}"), contentScale = ContentScale.Crop)
+            } else if (pending) {
+                Box(Modifier.fillMaxSize().background(BookNight)
+                    .testTag("photobook-loading-${definition.id}"))
             } else {
                 Image(painterResource(backdrop), null,
                     Modifier.fillMaxSize().testTag("photobook-fallback-${definition.id}"), contentScale = ContentScale.Crop)
