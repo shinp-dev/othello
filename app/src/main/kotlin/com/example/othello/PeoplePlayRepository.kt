@@ -53,7 +53,11 @@ internal interface PeoplePlaySocketListener {
     fun onFailure(failure: PeoplePlayOpenFailure)
 }
 
+internal data class PeoplePlayLobbyOverview(val rooms: List<PeoplePlayLobbyEntry>, val lobbyPeople: Int?)
+
 internal interface PeoplePlayRepository {
+    suspend fun lobbyOverview(accessToken: String, location: String): PeoplePlayLobbyOverview =
+        PeoplePlayLobbyOverview(listRooms(accessToken), null)
     suspend fun listRooms(accessToken: String): List<PeoplePlayLobbyEntry>
     fun createRoom(accessToken: String, listener: PeoplePlaySocketListener): PeoplePlaySocket
     fun joinRoom(roomId: String, accessToken: String, listener: PeoplePlaySocketListener): PeoplePlaySocket
@@ -83,10 +87,14 @@ internal class OkHttpPeoplePlayRepository(
 ) : PeoplePlayRepository {
     private val apiBaseUrl = normalizeApiBaseUrl(baseUrl)
 
-    override suspend fun listRooms(accessToken: String): List<PeoplePlayLobbyEntry> = withContext(ioDispatcher) {
+    override suspend fun listRooms(accessToken: String): List<PeoplePlayLobbyEntry> = fetchOverview(accessToken, null).rooms
+
+    override suspend fun lobbyOverview(accessToken: String, location: String): PeoplePlayLobbyOverview = fetchOverview(accessToken, location)
+
+    private suspend fun fetchOverview(accessToken: String, location: String?): PeoplePlayLobbyOverview = withContext(ioDispatcher) {
         require(accessToken.isNotBlank())
         val request = Request.Builder()
-            .url("$apiBaseUrl/v1/people-play/rooms")
+            .url("$apiBaseUrl/v1/people-play/rooms" + (location?.let { "?presence=$it" } ?: ""))
             .header("Authorization", "Bearer $accessToken")
             .header("Accept", "application/json")
             .get()
@@ -94,7 +102,7 @@ internal class OkHttpPeoplePlayRepository(
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw PeoplePlayHttpException(response.code, response.body?.string().orEmpty().safeErrorCode())
             val body = response.body?.string() ?: throw IOException("Empty lobby response")
-            parsePeoplePlayRoomList(body)
+            parsePeoplePlayLobbyOverview(body)
         }
     }
 
@@ -182,11 +190,14 @@ private fun String.safeErrorCode(): String? = runCatching {
     Json.parseToJsonElement(this).jsonObject["error"]?.jsonPrimitive?.content
 }.getOrNull()?.takeIf { it.matches(Regex("^[A-Z_]{1,40}$")) }
 
-internal fun parsePeoplePlayRoomList(body: String): List<PeoplePlayLobbyEntry> {
+internal fun parsePeoplePlayRoomList(body: String): List<PeoplePlayLobbyEntry> = parsePeoplePlayLobbyOverview(body).rooms
+
+internal fun parsePeoplePlayLobbyOverview(body: String): PeoplePlayLobbyOverview {
     val root = Json.parseToJsonElement(body).jsonObject
-    require(root.keys == setOf("rooms"))
+    require(root.keys == setOf("rooms") || root.keys == setOf("rooms", "lobbyPeople"))
+    val lobbyPeople = root["lobbyPeople"]?.let { requireNotNull(it.jsonPrimitive.intOrNull).also { count -> require(count >= 0) } }
     val rooms = root.required("rooms").jsonArray
-    return rooms.map { element ->
+    return PeoplePlayLobbyOverview(rooms.map { element ->
         val room = element.jsonObject
         require(room.keys == setOf("roomId", "timeControl", "phase", "seats", "players", "spectatorCount"))
         val playersElement = room.required("players")
@@ -205,7 +216,7 @@ internal fun parsePeoplePlayRoomList(body: String): List<PeoplePlayLobbyEntry> {
             spectatorCount = room.required("spectatorCount").jsonPrimitive.intOrNull
                 ?.also { require(it >= 0) } ?: error("invalid spectatorCount"),
         )
-    }
+    }, lobbyPeople)
 }
 
 private fun JsonObject.required(name: String): JsonElement = getValue(name)

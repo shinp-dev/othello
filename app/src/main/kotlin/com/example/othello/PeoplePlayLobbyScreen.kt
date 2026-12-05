@@ -95,6 +95,8 @@ internal fun PeoplePlayLobbyScreen(
     rooms: List<PeoplePlayLobbyRoom> = samplePeoplePlayLobbyRooms(),
     onCreateRoom: () -> Unit = {},
     isOpeningRoom: Boolean = false,
+    lobbyPeople: Int? = null,
+    presenceFresh: Boolean = false,
 ) {
     PeopleBookSystemBars()
     Column(
@@ -117,6 +119,12 @@ internal fun PeoplePlayLobbyScreen(
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.testTag("play_lobby_supporting"),
         )
+        Text(
+            if (presenceFresh && lobbyPeople != null) appString(R.string.people_play_lobby_counts, lobbyPeople, rooms.sumOf { it.seatedPlayers + it.watchers })
+            else appString(R.string.people_play_presence_unknown),
+            color = PeopleBookAccent, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.testTag("play_lobby_presence"),
+        )
         Button(
             onClick = onCreateRoom,
             enabled = !isOpeningRoom,
@@ -135,7 +143,8 @@ internal fun PeoplePlayLobbyScreen(
             contentPadding = PaddingValues(bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp),
         ) {
-            items(rooms, key = { it.roomId ?: "preview-${it.nameRes}" }) { room ->
+            if (rooms.isEmpty() && presenceFresh) item { Text(appString(R.string.people_play_no_rooms), color = PeopleBookCaption) }
+            items(rooms.sortedByDescending { !it.isPlaying && it.seatedPlayers == 1 }, key = { it.roomId ?: "preview-${it.nameRes}" }) { room ->
                 LobbyRoomCard(room = room, onEnterRoom = onEnterRoom)
             }
         }
@@ -167,7 +176,12 @@ private fun LobbyRoomCard(room: PeoplePlayLobbyRoom, onEnterRoom: (PeoplePlayLob
                 modifier = Modifier.weight(1f).testTag("play_lobby_room_name_${room.nameRes}"),
             )
             Text(
-                text = appString(if (room.isPlaying) R.string.play_lobby_status_playing else R.string.play_lobby_status_open),
+                text = appString(when {
+                    room.isPlaying -> R.string.play_lobby_status_playing
+                    room.seatedPlayers == 1 -> R.string.play_lobby_status_open
+                    room.watchers > 0 -> R.string.people_play_unseated
+                    else -> R.string.people_play_empty_room
+                }),
                 color = PeopleBookAccent,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
@@ -203,7 +217,7 @@ private fun LobbyRoomCard(room: PeoplePlayLobbyRoom, onEnterRoom: (PeoplePlayLob
                     )
                 }
                 Text(
-                    text = appString(R.string.play_lobby_watching, room.watchers),
+                    text = appString(if (room.isPlaying) R.string.play_lobby_watching else R.string.people_play_unseated_count, room.watchers),
                     color = PeopleBookCaption,
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.testTag("play_lobby_watching_${room.nameRes}"),

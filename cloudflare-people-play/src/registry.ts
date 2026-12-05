@@ -37,12 +37,30 @@ export class RoomRegistry extends DurableObject<Env> {
         issued_at INTEGER NOT NULL,
         closed_at INTEGER NULL
       );
+      CREATE TABLE IF NOT EXISTS lobby_presence (
+        user_id TEXT PRIMARY KEY,
+        expires_at INTEGER NOT NULL
+      );
       CREATE TABLE IF NOT EXISTS room_projections (
         room_id TEXT PRIMARY KEY,
         projection_json TEXT NOT NULL,
         updated_at INTEGER NOT NULL
       );
     `);
+  }
+
+  /** Only foreground lobby heartbeats count; entries expire after missed polls. */
+  async updateLobbyPresence(userId: string, inLobby: boolean): Promise<number> {
+    const now = Date.now();
+    return this.ctx.storage.transactionSync(() => {
+      this.ctx.storage.sql.exec("DELETE FROM lobby_presence WHERE expires_at <= ?", now);
+      if (inLobby) {
+        this.ctx.storage.sql.exec("INSERT INTO lobby_presence (user_id, expires_at) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET expires_at = excluded.expires_at", userId, now + 30_000);
+      } else {
+        this.ctx.storage.sql.exec("DELETE FROM lobby_presence WHERE user_id = ?", userId);
+      }
+      return this.ctx.storage.sql.exec<{ count: number }>("SELECT COUNT(*) AS count FROM lobby_presence").toArray()[0]?.count ?? 0;
+    });
   }
 
   async allocateRoomId(): Promise<string> {

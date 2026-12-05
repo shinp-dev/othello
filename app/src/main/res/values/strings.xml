@@ -545,4 +545,14 @@ Update to the latest version and launch the app again.</string>
     <string name="enjoy_deeply">Go Deeper</string>
     <string name="enjoy_deeply_detail">Online · AI · Analysis\nGame Reviews</string>
     <string name="enjoy_deeply_accessibility">Go Deeper. Online, AI, Analysis, Game Reviews</string>
+    <string name="people_play_outside_counts">Lobby: %1$d · Other tables seeking players: %2$d</string>
+    <string name="people_play_lobby_counts">Lobby: %1$d · In rooms: %2$d</string>
+    <string name="people_play_presence_unknown">Checking online presence…</string>
+    <string name="people_play_no_rooms">No tables yet. Create one to get started.</string>
+    <string name="people_play_unseated">Unseated</string>
+    <string name="people_play_unseated_count">Unseated %1$d</string>
+    <string name="people_play_empty_room">Empty</string>
+    <string name="people_play_empty_seat">Empty seat</string>
+    <string name="people_play_black_turn">Black to move</string>
+    <string name="people_play_white_turn">White to move</string>
 </resources>
