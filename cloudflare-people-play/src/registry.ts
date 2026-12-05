@@ -32,6 +32,10 @@ export class RoomRegistry extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     ctx.storage.sql.exec(`
+      CREATE TABLE IF NOT EXISTS lobby_presence (
+        user_id TEXT PRIMARY KEY,
+        seen_at INTEGER NOT NULL
+      );
       CREATE TABLE IF NOT EXISTS issued_room_ids (
         room_id TEXT PRIMARY KEY,
         issued_at INTEGER NOT NULL,
@@ -43,6 +47,25 @@ export class RoomRegistry extends DurableObject<Env> {
         updated_at INTEGER NOT NULL
       );
     `);
+  }
+
+  // Presence is a short-lived authenticated heartbeat, never a public identity list.
+  async lobbyPresence(userId: string, inLobby: boolean): Promise<number> {
+    const now = Date.now();
+    return this.ctx.storage.transactionSync(() => {
+      this.ctx.storage.sql.exec("DELETE FROM lobby_presence WHERE seen_at <= ?", now - 30_000);
+      if (inLobby) {
+        this.ctx.storage.sql.exec(
+          "INSERT INTO lobby_presence (user_id, seen_at) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET seen_at = excluded.seen_at",
+          userId, now,
+        );
+      } else {
+        this.ctx.storage.sql.exec("DELETE FROM lobby_presence WHERE user_id = ?", userId);
+      }
+      return this.ctx.storage.sql.exec<{ count: number }>(
+        "SELECT COUNT(*) AS count FROM lobby_presence WHERE user_id != ?", userId,
+      ).toArray()[0]?.count ?? 0;
+    });
   }
 
   async allocateRoomId(): Promise<string> {
