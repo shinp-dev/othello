@@ -114,7 +114,7 @@ class PeoplePlayLobbyScreenshotTest {
                 .assertTextEquals(localizedContext.getString(R.string.play_lobby_seated, seatedCounts[index]))
             composeRule.onNodeWithTag("play_lobby_watching_$roomId")
                 .assertIsDisplayed()
-                .assertTextEquals(localizedContext.getString(R.string.play_lobby_watching, watcherCounts[index]))
+                .assertTextEquals(localizedContext.getString(if (index in playingRooms) R.string.play_lobby_watching else R.string.people_play_unseated_count, watcherCounts[index]))
 
             repeat(seatedCounts[index]) { participantIndex ->
                 composeRule.onNodeWithTag("play_lobby_participant_${roomId}_$participantIndex").assertIsDisplayed()

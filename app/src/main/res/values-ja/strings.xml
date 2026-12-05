@@ -547,4 +547,14 @@
     <string name="enjoy_deeply">深く楽しむ</string>
     <string name="enjoy_deeply_detail">オンライン対戦・AI対戦\n解析・棋譜レビュー</string>
     <string name="enjoy_deeply_accessibility">深く楽しむ。オンライン対戦、AI対戦、解析、棋譜レビュー</string>
+    <string name="people_play_outside_counts">ロビー %1$d人・他の部屋で募集中 %2$d人</string>
+    <string name="people_play_lobby_counts">ロビー %1$d人・部屋に %2$d人</string>
+    <string name="people_play_presence_unknown">オンライン状況を確認中…</string>
+    <string name="people_play_no_rooms">部屋はまだありません。テーブルを作って待ちましょう。</string>
+    <string name="people_play_unseated">離席・未着席</string>
+    <string name="people_play_unseated_count">離席・未着席 %1$d人</string>
+    <string name="people_play_empty_room">空室</string>
+    <string name="people_play_empty_seat">空席</string>
+    <string name="people_play_black_turn">黒の手番</string>
+    <string name="people_play_white_turn">白の手番</string>
 </resources>

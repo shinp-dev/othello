@@ -184,8 +184,11 @@ export function createPeoplePlayHandler(
       const registry = env.ROOM_REGISTRY.getByName(REGISTRY_NAME);
       if (isRooms) {
         try {
+          const presence = url.searchParams.get("presence");
+          if (presence !== null && presence !== "lobby" && presence !== "room" && presence !== "away") return jsonResponse({ error: "BAD_BODY" }, 400);
+          const lobbyPeople = presence === null ? null : await registry.updateLobbyPresence(authenticated.userId, presence === "lobby");
           const rooms: LobbyProjection[] = await registry.listRooms();
-          return jsonResponse({ rooms });
+          return jsonResponse(lobbyPeople === null ? { rooms } : { rooms, lobbyPeople }, 200, { "cache-control": "no-store" });
         } catch {
           return jsonResponse({ error: "INTERNAL_ERROR" }, 500);
         }

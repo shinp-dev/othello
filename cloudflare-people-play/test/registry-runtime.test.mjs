@@ -456,3 +456,17 @@ test("invalid projections never publish or replace an existing projection", asyn
   assert.deepEqual((await post("/__test/registry/update", { roomId: id, projection: { ...waiting, seats: { a: member("a", "A"), b: member("b", "B") } } })).body, { ok: false, error: "INVALID_PROJECTION" });
   assert.deepEqual(await registryList(), [waiting]);
 });
+
+
+test("lobby presence counts authenticated users once and removes room/away users", async () => {
+  async function count(token, presence) {
+    const response = await fetch(`${baseUrl}/v1/people-play/rooms?presence=${presence}`, { headers: { authorization: `Bearer ${token}` } });
+    assert.equal(response.status, 200);
+    return (await response.json()).lobbyPeople;
+  }
+  assert.equal(await count("test-user-a", "lobby"), 1);
+  assert.equal(await count("test-user-a-duplicate", "lobby"), 1);
+  assert.equal(await count("test-user-b", "lobby"), 2);
+  assert.equal(await count("test-user-a", "room"), 1);
+  assert.equal(await count("test-user-b", "away"), 0);
+});

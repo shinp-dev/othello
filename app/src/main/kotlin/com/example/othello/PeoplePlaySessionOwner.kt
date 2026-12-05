@@ -15,6 +15,8 @@ internal data class PeoplePlayLobbyState(
     val isRefreshing: Boolean = false,
     val isOpeningRoom: Boolean = false,
     val errorCode: String? = null,
+    val lobbyPeople: Int? = null,
+    val presenceFresh: Boolean = false,
 )
 
 /** Visibility and app foreground jointly control the single lobby polling job. */
@@ -29,21 +31,26 @@ internal class PeoplePlayLobbyController(
     private val refreshMutex = Mutex()
     private var visible = false
     private var foreground = false
+    private var inRoom = false
     private var pollingJob: Job? = null
 
-    fun setLifecycle(isVisible: Boolean, isForeground: Boolean) {
+    fun setLifecycle(isVisible: Boolean, isForeground: Boolean, isInRoom: Boolean = false) {
+        val changed = inRoom != isInRoom
+        inRoom = isInRoom
         visible = isVisible
         foreground = isForeground
-        val shouldPoll = visible && foreground
-        if (!shouldPoll) {
+        val shouldPoll = (visible || inRoom) && foreground
+        if (!shouldPoll || changed) {
             pollingJob?.cancel()
             pollingJob = null
-        } else if (pollingJob?.isActive != true) {
+            mutableState.value = mutableState.value.copy(presenceFresh = false, lobbyPeople = null)
+        }
+        if (shouldPoll && pollingJob?.isActive != true) {
             pollingJob = scope.launch {
                 refreshNow()
-                while (visible && foreground) {
+                while ((visible || inRoom) && foreground) {
                     delay(pollIntervalMillis)
-                    if (visible && foreground) refreshNow()
+                    if ((visible || inRoom) && foreground) refreshNow()
                 }
             }
         }
@@ -78,16 +85,17 @@ internal class PeoplePlayLobbyController(
         try {
             val token = accessToken()?.takeIf(String::isNotBlank)
                 ?: throw PeoplePlayLobbyException("AUTH_REQUIRED")
-            val rooms = repository.listRooms(token)
-            mutableState.value = mutableState.value.copy(rooms = rooms, isRefreshing = false)
+            val location = if (!foreground) "away" else if (inRoom) "room" else if (visible && !mutableState.value.isOpeningRoom) "lobby" else "away"
+            val overview = repository.lobbyOverview(token, location)
+            mutableState.value = mutableState.value.copy(rooms = overview.rooms, isRefreshing = false, lobbyPeople = overview.lobbyPeople, presenceFresh = true)
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             mutableState.value = mutableState.value.copy(isRefreshing = false)
             throw cancelled
         } catch (failure: PeoplePlayLobbyException) {
-            mutableState.value = mutableState.value.copy(isRefreshing = false, errorCode = failure.code)
+            mutableState.value = mutableState.value.copy(isRefreshing = false, presenceFresh = false, lobbyPeople = null, errorCode = failure.code)
         } catch (failure: Throwable) {
             val code = (failure as? PeoplePlayHttpException)?.errorCode ?: "CONNECTION_FAILED"
-            mutableState.value = mutableState.value.copy(isRefreshing = false, errorCode = code)
+            mutableState.value = mutableState.value.copy(isRefreshing = false, presenceFresh = false, lobbyPeople = null, errorCode = code)
         }
     }
 }

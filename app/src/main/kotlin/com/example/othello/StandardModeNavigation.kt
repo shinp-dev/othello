@@ -225,6 +225,7 @@ internal fun AuthenticatedModeRoute(
         fun updateLifecycle() {
             lobby?.setLifecycle(
                 isVisible = destination == AuthenticatedModeDestination.PEOPLE_MATCH,
+                isInRoom = destination == AuthenticatedModeDestination.PEOPLE_ROOM,
                 isForeground = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED),
             )
         }
@@ -410,6 +411,8 @@ internal fun AuthenticatedModeRoute(
             onBack = { destination = AuthenticatedModeDestination.PEOPLE_HOME },
             rooms = lobbyState.rooms.map(PeoplePlayLobbyEntry::toLobbyRoom),
             isOpeningRoom = lobbyState.isOpeningRoom,
+            lobbyPeople = lobbyState.lobbyPeople,
+            presenceFresh = lobbyState.presenceFresh,
             onCreateRoom = { peoplePlaySession?.createRoom() },
             onEnterRoom = { room -> room.roomId?.let { peoplePlaySession?.joinRoom(it) } },
         )
@@ -424,6 +427,11 @@ internal fun AuthenticatedModeRoute(
             onTakeSeat = { activeRoomHolder?.takeSeat() },
             onCellClicked = { position -> activeRoomHolder?.play(position) },
             onExit = ::returnFromPeopleRoom,
+            lobbyPeople = lobbyState.lobbyPeople.takeIf { lobbyState.presenceFresh },
+            otherWaitingPeople = if (lobbyState.presenceFresh) lobbyState.rooms.count {
+                it.roomId != activeRoomState.roomId && it.phase == com.example.othello.network.peopleplay.RoomPhase.WAITING &&
+                    listOfNotNull(it.seats.a, it.seats.b).size == 1
+            } else null,
         )
         AuthenticatedModeDestination.PEOPLE_SOCIAL -> PeopleSocialScreen(
             onBack = { destination = AuthenticatedModeDestination.PEOPLE_HOME },
