@@ -91,12 +91,15 @@ internal class OkHttpPeoplePlayRepository(
     private val apiBaseUrl = normalizeApiBaseUrl(baseUrl)
 
     override suspend fun listRooms(accessToken: String): List<PeoplePlayLobbyEntry> =
-        lobbyOverview(accessToken, true).rooms
+        requestLobby(accessToken, null).rooms
 
-    override suspend fun lobbyOverview(accessToken: String, inLobby: Boolean): PeoplePlayLobbyOverview = withContext(ioDispatcher) {
+    override suspend fun lobbyOverview(accessToken: String, inLobby: Boolean): PeoplePlayLobbyOverview =
+        requestLobby(accessToken, if (inLobby) "lobby" else "room")
+
+    private suspend fun requestLobby(accessToken: String, presence: String?): PeoplePlayLobbyOverview = withContext(ioDispatcher) {
         require(accessToken.isNotBlank())
         val request = Request.Builder()
-            .url("$apiBaseUrl/v1/people-play/rooms?presence=${if (inLobby) "lobby" else "room"}")
+            .url("$apiBaseUrl/v1/people-play/rooms" + (presence?.let { "?presence=$it" } ?: ""))
             .header("Authorization", "Bearer $accessToken")
             .header("Accept", "application/json")
             .get()
@@ -105,6 +108,7 @@ internal class OkHttpPeoplePlayRepository(
             if (!response.isSuccessful) throw PeoplePlayHttpException(response.code, response.body?.string().orEmpty().safeErrorCode())
             val body = response.body?.string() ?: throw IOException("Empty lobby response")
             val root = Json.parseToJsonElement(body).jsonObject
+            require(root.keys == setOf("rooms") || root.keys == setOf("rooms", "lobbyOthers"))
             val rooms = parsePeoplePlayRoomList(JsonObject(root.filterKeys { it == "rooms" }).toString())
             val count = root["lobbyOthers"]?.jsonPrimitive?.intOrNull?.takeIf { it >= 0 }
             PeoplePlayLobbyOverview(rooms, count)
