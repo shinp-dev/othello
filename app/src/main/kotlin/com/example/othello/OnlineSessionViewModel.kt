@@ -23,11 +23,17 @@ class OnlineSessionViewModel(application: Application) : AndroidViewModel(applic
             persistence = app.localGameRecordPersistence.coordinator,
         )
     }
+    internal val peopleSocialAvailability: PeopleSocialAvailabilityController? = component?.let { supabase ->
+        val repository = runCatching { OkHttpPeopleSocialAvailabilityRepository(BuildConfig.PEOPLE_PLAY_API_BASE_URL) }
+            .getOrElse { UnconfiguredPeopleSocialAvailabilityRepository() }
+        PeopleSocialAvailabilityController(viewModelScope, repository, supabase.authGateway::currentAccessToken)
+    }
     private val authController = AuthSessionController(
         gatewayResult = componentResult.map { it.authGateway },
         context = getApplication(),
         onAuthenticatedSessionEnding = {
             peoplePlaySession?.closeForSignOut()
+            peopleSocialAvailability?.reset()
         },
     )
     internal val authState: StateFlow<AuthState> = authController.state
@@ -48,6 +54,7 @@ class OnlineSessionViewModel(application: Application) : AndroidViewModel(applic
 
     override fun onCleared() {
         peoplePlaySession?.closeForSignOut()
+        peopleSocialAvailability?.reset()
         component?.close()
         super.onCleared()
     }

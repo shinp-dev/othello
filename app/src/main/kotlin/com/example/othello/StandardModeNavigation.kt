@@ -145,6 +145,7 @@ internal fun AuthenticatedModeRoute(
     peoplePlaySession: PeoplePlaySessionOwner? = null,
     standardBootstrapOverride: StandardBootstrapController? = null,
     photobookCoverSource: PhotobookCoverSource = OpponentPhotobookMedia,
+    peopleSocialAvailability: PeopleSocialAvailabilityController? = null,
     advancedContent: @Composable (onSwitchMode: () -> Unit) -> Unit,
 ) {
     var destination by rememberSaveable(userId) {
@@ -169,6 +170,19 @@ internal fun AuthenticatedModeRoute(
         peoplePlaySession?.lobby?.state ?: MutableStateFlow(PeoplePlayLobbyState())
     }
     val lobbyState by lobbyStateFlow.collectAsState()
+    val socialStateFlow = remember(peopleSocialAvailability) {
+        peopleSocialAvailability?.state ?: MutableStateFlow(PeopleSocialUiState())
+    }
+    val socialState by socialStateFlow.collectAsState()
+    LaunchedEffect(destination, peopleSocialAvailability) {
+        if (destination == AuthenticatedModeDestination.PEOPLE_SOCIAL && peopleSocialAvailability != null) {
+            peopleSocialAvailability.refresh()
+            while (true) {
+                delay(30_000)
+                peopleSocialAvailability.refreshTimeState()
+            }
+        }
+    }
     val activeRoomFlow = remember(peoplePlaySession) {
         peoplePlaySession?.activeRoom ?: MutableStateFlow<PeoplePlayRoomStateHolder?>(null)
     }
@@ -413,6 +427,9 @@ internal fun AuthenticatedModeRoute(
         )
         AuthenticatedModeDestination.PEOPLE_SOCIAL -> PeopleSocialScreen(
             onBack = { destination = AuthenticatedModeDestination.PEOPLE_HOME },
+            state = socialState.takeIf { peopleSocialAvailability != null },
+            onToggle = { peopleSocialAvailability?.toggle(it) },
+            onRetry = { peopleSocialAvailability?.refresh() },
         )
         AuthenticatedModeDestination.ADVANCED -> advancedContent {
             destination = AuthenticatedModeDestination.MODE_SELECTION
