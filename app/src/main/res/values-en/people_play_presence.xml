@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="people_lobby_others">Lobby: %1$d others</string>
+    <string name="people_presence_unknown">Lobby presence unavailable</string>
+    <string name="people_lobby_refresh">Refresh</string>
+    <string name="people_lobby_empty">No rooms yet. Create a table to start.</string>
+    <string name="people_room_waiting">Waiting for a player</string>
+    <string name="people_room_empty_seat">Empty seat</string>
+    <string name="people_room_your_turn">Your turn</string>
+    <string name="people_room_finished">Game finished</string>
+    <string name="people_room_connecting">Connecting / disconnected</string>
+</resources>

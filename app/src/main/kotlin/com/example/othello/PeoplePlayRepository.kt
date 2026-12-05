@@ -35,6 +35,11 @@ internal data class PeoplePlayLobbyEntry(
     val spectatorCount: Int,
 )
 
+internal data class PeoplePlayLobbyOverview(
+    val rooms: List<PeoplePlayLobbyEntry>,
+    val lobbyOthers: Int? = null,
+)
+
 internal sealed interface PeoplePlayOpenFailure {
     data class Http(val status: Int, val errorCode: String?) : PeoplePlayOpenFailure
     data object Transport : PeoplePlayOpenFailure
@@ -55,6 +60,8 @@ internal interface PeoplePlaySocketListener {
 
 internal interface PeoplePlayRepository {
     suspend fun listRooms(accessToken: String): List<PeoplePlayLobbyEntry>
+    suspend fun lobbyOverview(accessToken: String, inLobby: Boolean): PeoplePlayLobbyOverview =
+        PeoplePlayLobbyOverview(listRooms(accessToken))
     fun createRoom(accessToken: String, listener: PeoplePlaySocketListener): PeoplePlaySocket
     fun joinRoom(roomId: String, accessToken: String, listener: PeoplePlaySocketListener): PeoplePlaySocket
 }
@@ -83,10 +90,16 @@ internal class OkHttpPeoplePlayRepository(
 ) : PeoplePlayRepository {
     private val apiBaseUrl = normalizeApiBaseUrl(baseUrl)
 
-    override suspend fun listRooms(accessToken: String): List<PeoplePlayLobbyEntry> = withContext(ioDispatcher) {
+    override suspend fun listRooms(accessToken: String): List<PeoplePlayLobbyEntry> =
+        requestLobby(accessToken, null).rooms
+
+    override suspend fun lobbyOverview(accessToken: String, inLobby: Boolean): PeoplePlayLobbyOverview =
+        requestLobby(accessToken, if (inLobby) "lobby" else "room")
+
+    private suspend fun requestLobby(accessToken: String, presence: String?): PeoplePlayLobbyOverview = withContext(ioDispatcher) {
         require(accessToken.isNotBlank())
         val request = Request.Builder()
-            .url("$apiBaseUrl/v1/people-play/rooms")
+            .url("$apiBaseUrl/v1/people-play/rooms" + (presence?.let { "?presence=$it" } ?: ""))
             .header("Authorization", "Bearer $accessToken")
             .header("Accept", "application/json")
             .get()
@@ -94,7 +107,11 @@ internal class OkHttpPeoplePlayRepository(
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw PeoplePlayHttpException(response.code, response.body?.string().orEmpty().safeErrorCode())
             val body = response.body?.string() ?: throw IOException("Empty lobby response")
-            parsePeoplePlayRoomList(body)
+            val root = Json.parseToJsonElement(body).jsonObject
+            require(root.keys == setOf("rooms") || root.keys == setOf("rooms", "lobbyOthers"))
+            val rooms = parsePeoplePlayRoomList(JsonObject(root.filterKeys { it == "rooms" }).toString())
+            val count = root["lobbyOthers"]?.jsonPrimitive?.intOrNull?.takeIf { it >= 0 }
+            PeoplePlayLobbyOverview(rooms, count)
         }
     }
 

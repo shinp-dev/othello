@@ -75,7 +75,7 @@ class PeoplePlayRoomScreenshotTest {
         repeat(3) { index -> composeRule.onNodeWithTag("people_room_watcher_$index").assertIsDisplayed() }
         composeRule.onNodeWithTag("people_room_watcher_count")
             .assertIsDisplayed()
-            .assertTextEquals("+3")
+            .assertTextEquals(localizedContext.getString(R.string.play_lobby_watching, 6))
 
         listOf(
             "people_room_black_2_4", "people_room_black_3_3", "people_room_black_4_4",
@@ -109,8 +109,8 @@ class PeoplePlayRoomScreenshotTest {
         val rootWidth = composeRule.onRoot().fetchSemanticsNode().boundsInRoot.width
         assertEquals("Compose root width for ${width}dp emulator", width.toFloat(), rootWidth, 1f)
         val boardBounds = composeRule.onNodeWithTag("people_room_board").fetchSemanticsNode().boundsInRoot
-        assertEquals("Room board must start at the left edge", 0f, boardBounds.left, 1f)
-        assertEquals("Room board must use the full screen width", rootWidth, boardBounds.right, 1f)
+        assertEquals("Room board must start near the left edge", 4f, boardBounds.left, 1f)
+        assertEquals("Room board must use nearly the full screen width", rootWidth - 4f, boardBounds.right, 1f)
         assertEquals("Room board must remain square", boardBounds.width, boardBounds.height, 1f)
         val leaveSeatBounds = composeRule.onNodeWithTag("people_room_leave_seat").fetchSemanticsNode().boundsInRoot
         assertTrue("Room actions must remain below the enlarged board: board=$boardBounds action=$leaveSeatBounds", leaveSeatBounds.top >= boardBounds.bottom)
@@ -170,9 +170,10 @@ class PeoplePlayRoomScreenshotTest {
         composeRule.onAllNodesWithTag("people_room_player_right").assertCountEquals(0)
         composeRule.onNodeWithText(localizedContext.getString(R.string.people_room_take_seat)).assertIsDisplayed()
         composeRule.onNodeWithTag("people_room_board").assertIsDisplayed()
-        originalBounds.forEach { (tag, bounds) ->
-            assertEquals("$tag layout changed when waiting seats are empty", bounds, composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot)
-        }
+        val waitingBoard = composeRule.onNodeWithTag("people_room_board").fetchSemanticsNode().boundsInRoot
+        assertEquals(originalBounds.getValue("people_room_board").width, waitingBoard.width, 1f)
+        assertEquals(waitingBoard.width, waitingBoard.height, 1f)
+        assertTrue(composeRule.onNodeWithTag("people_room_exit").fetchSemanticsNode().boundsInRoot.top >= waitingBoard.bottom)
         composeRule.waitForIdle()
         instrumentation.waitForIdleSync()
         val waitingBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)

@@ -47,11 +47,12 @@ class PeoplePlayLobbyScreenshotTest {
         composeRule.setContent {
             CompositionLocalProvider(LocalContext provides localizedContext, LocalConfiguration provides configuration) {
                 OthelloTheme {
-                    PeoplePlayLobbyScreen(onBack = {}, onCreateRoom = { created += 1 }, onEnterRoom = { entered += it.nameRes })
+                    PeoplePlayLobbyScreen(onBack = {}, lobbyOthers = 2, onCreateRoom = { created += 1 }, onEnterRoom = { entered += it.nameRes })
                 }
             }
         }
 
+        composeRule.onNodeWithTag("play_lobby_presence").assertTextEquals(localizedContext.getString(R.string.people_lobby_others, 2))
         val labels = listOf(
             R.string.people_play_title,
             R.string.play_lobby_create_table,
@@ -105,7 +106,7 @@ class PeoplePlayLobbyScreenshotTest {
             composeRule.onNodeWithTag("play_lobby_room_name_$roomId").assertIsDisplayed()
             composeRule.onNodeWithText(localizedContext.getString(roomId)).assertIsDisplayed()
             composeRule.onNodeWithTag("play_lobby_enter_$roomId").assertHasClickAction().performClick()
-            val statusId = if (index in playingRooms) R.string.play_lobby_status_playing else R.string.play_lobby_status_open
+            val statusId = if (index in playingRooms) R.string.play_lobby_status_playing else R.string.people_room_waiting
             composeRule.onNodeWithTag("play_lobby_status_$roomId")
                 .assertIsDisplayed()
                 .assertTextEquals(localizedContext.getString(statusId))

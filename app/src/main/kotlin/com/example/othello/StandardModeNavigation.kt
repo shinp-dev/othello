@@ -224,7 +224,8 @@ internal fun AuthenticatedModeRoute(
         val lobby = peoplePlaySession?.lobby
         fun updateLifecycle() {
             lobby?.setLifecycle(
-                isVisible = destination == AuthenticatedModeDestination.PEOPLE_MATCH,
+                isVisible = destination == AuthenticatedModeDestination.PEOPLE_MATCH || destination == AuthenticatedModeDestination.PEOPLE_ROOM,
+                reportLobbyPresence = destination == AuthenticatedModeDestination.PEOPLE_MATCH,
                 isForeground = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED),
             )
         }
@@ -410,6 +411,9 @@ internal fun AuthenticatedModeRoute(
             onBack = { destination = AuthenticatedModeDestination.PEOPLE_HOME },
             rooms = lobbyState.rooms.map(PeoplePlayLobbyEntry::toLobbyRoom),
             isOpeningRoom = lobbyState.isOpeningRoom,
+            lobbyOthers = lobbyState.lobbyOthers,
+            isRefreshing = lobbyState.isRefreshing,
+            onRefresh = { peoplePlaySession?.lobby?.refreshImmediately() },
             onCreateRoom = { peoplePlaySession?.createRoom() },
             onEnterRoom = { room -> room.roomId?.let { peoplePlaySession?.joinRoom(it) } },
         )
@@ -419,6 +423,7 @@ internal fun AuthenticatedModeRoute(
             } else {
                 activeRoomState.copy(roomId = selectedPeopleRoomId, snapshot = null).toPresentationState()
             },
+            lobbyOthers = lobbyState.lobbyOthers,
             onBack = ::returnFromPeopleRoom,
             onLeaveSeat = { activeRoomHolder?.leaveSeat() },
             onTakeSeat = { activeRoomHolder?.takeSeat() },

@@ -2,52 +2,43 @@ package com.example.othello
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.EventSeat
-import androidx.compose.material.icons.filled.Logout
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.othello.game.Position
 
-private val RoomIvory = Color(0xFFFFF4DB)
-private val RoomGold = Color(0xFFFFD97B)
-private const val RoomReferenceWidth = 864f
-private const val RoomReferenceHeight = 1536f
-private const val RoomReferenceAspect = RoomReferenceHeight / RoomReferenceWidth
-
-/** The room screen's static UI model. Game/network state is intentionally out of scope. */
 internal data class PeoplePlayRoomPresentationState(
     @StringRes val roomNameRes: Int = R.string.play_lobby_room_10,
     @DrawableRes val leftPlayerAvatarRes: Int? = R.drawable.play_lobby_icon_adult_man,
     @DrawableRes val rightPlayerAvatarRes: Int? = R.drawable.play_lobby_icon_adult_woman,
     val minutesPerPlayer: Int = 10,
+    val leftName: String? = null,
+    val rightName: String? = null,
+    val isPlaying: Boolean = false,
+    val isSelfTurn: Boolean = false,
+    val selfRemainingMillis: Long? = null,
+    val isConnected: Boolean = true,
+    val isFinished: Boolean = false,
     val watcherAvatarRes: List<Int> = listOf(
         R.drawable.play_lobby_icon_adult_woman,
         R.drawable.play_lobby_icon_girl,
@@ -64,10 +55,6 @@ internal data class PeoplePlayRoomPresentationState(
     @StringRes val rightPlayerDescriptionRes: Int = R.string.people_room_white_player,
 )
 
-/**
- * Full-screen, local-only people-play room preview. The artwork is placed as supplied;
- * only text, player portraits, discs, and legal-move markers are layered above it.
- */
 @Composable
 internal fun PeoplePlayRoomScreen(
     state: PeoplePlayRoomPresentationState = PeoplePlayRoomPresentationState(),
@@ -76,314 +63,133 @@ internal fun PeoplePlayRoomScreen(
     onTakeSeat: () -> Unit = {},
     onCellClicked: (Position) -> Unit = {},
     onExit: () -> Unit,
+    lobbyOthers: Int? = null,
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize().testTag("people_room_screen")) {
-        val screenWidth = maxWidth
-        val screenHeight = maxHeight
-        val designWidth = minOf(screenWidth, screenHeight / RoomReferenceAspect)
-        val designHeight = designWidth * RoomReferenceAspect
-        val designLeft = (screenWidth - designWidth) / 2f
-        val designTop = (screenHeight - designHeight) / 2f
-        val boardSize = screenWidth
-
-        Image(
-            painter = painterResource(R.drawable.people_room_background_full),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize().testTag("people_room_background"),
-            contentScale = ContentScale.Crop,
-        )
-
-        val backHitSize = maxOf(48.dp, designWidth * 0.12f)
-        Box(
-            modifier = Modifier
-                .offset(
-                    x = designLeft + designWidth * 0.031f,
-                    y = designTop + designHeight * 0.030f,
-                )
-                .size(backHitSize)
-                .clickable(onClick = onBack)
-                .testTag("people_room_back"),
-            contentAlignment = Alignment.TopStart,
-        ) {
-            Image(
-                painter = painterResource(R.drawable.people_room_back_button),
-                contentDescription = appString(R.string.people_room_back_description),
-                modifier = Modifier.size(designWidth * 0.125f),
-                contentScale = ContentScale.Fit,
-            )
-        }
-
-        val titleWidth = designWidth * 0.52f
-        Box(
-            modifier = Modifier
-                .offset(
-                    x = designLeft + designWidth * 0.24f,
-                    y = designTop + designHeight * 0.056f,
-                )
-                .size(width = titleWidth, height = designHeight * 0.092f)
-                .testTag("people_room_title_banner"),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                painter = painterResource(R.drawable.people_room_title_banner),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.FillBounds,
-            )
-            Text(
-                text = appString(state.roomNameRes),
-                color = RoomIvory,
-                fontSize = (designWidth.value * 0.052f).sp,
-                lineHeight = (designWidth.value * 0.061f).sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Clip,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.testTag("people_room_title"),
-            )
-        }
-
-        RoomPlayerInfoBar(
-            state = state,
-            designWidth = designWidth,
-            designHeight = designHeight,
-            designLeft = designLeft,
-            designTop = designTop,
-        )
-
-        PeoplePlayRoomBoard(
-            modifier = Modifier
-                .offset(
-                    x = 0.dp,
-                    y = designTop + designHeight * 0.244f,
-                )
-                .size(boardSize)
-                .testTag("people_room_board"),
-            boardCells = state.boardCells,
-            legalMoves = state.legalMoves,
-            canPlay = state.canPlay,
-            onCellClicked = onCellClicked,
-        )
-
-        if (state.showSeatAction) RoomAction(
-            imageRes = R.drawable.people_room_action_green,
-            labelRes = state.seatActionLabelRes,
-            icon = { modifier ->
-                Icon(
-                    imageVector = Icons.Filled.EventSeat,
-                    contentDescription = null,
-                    modifier = modifier,
-                    tint = RoomIvory,
-                )
-            },
-            designWidth = designWidth,
-            designHeight = designHeight,
-            designLeft = designLeft,
-            designTop = designTop,
-            xFraction = 0.035f,
-            testTag = if (state.seatActionLabelRes == R.string.people_room_take_seat) "people_room_take_seat" else "people_room_leave_seat",
-            onClick = if (state.seatActionLabelRes == R.string.people_room_take_seat) onTakeSeat else onLeaveSeat,
-        )
-        RoomAction(
-            imageRes = R.drawable.people_room_action_red,
-            labelRes = R.string.people_room_exit,
-            icon = { modifier ->
-                Icon(
-                    imageVector = Icons.Filled.Logout,
-                    contentDescription = null,
-                    modifier = modifier,
-                    tint = RoomIvory,
-                )
-            },
-            designWidth = designWidth,
-            designHeight = designHeight,
-            designLeft = designLeft,
-            designTop = designTop,
-            xFraction = 0.50f,
-            testTag = "people_room_exit",
-            onClick = onExit,
-        )
-    }
-}
-
-@Composable
-private fun RoomPlayerInfoBar(
-    state: PeoplePlayRoomPresentationState,
-    designWidth: Dp,
-    designHeight: Dp,
-    designLeft: Dp,
-    designTop: Dp,
-) {
-    val infoWidth = designWidth * 0.98f
+    PeopleBookSystemBars()
+    val backDescription = appString(R.string.people_room_back_description)
     BoxWithConstraints(
-        modifier = Modifier
-            .offset(
-                x = designLeft + designWidth * 0.01f,
-                y = designTop + designHeight * 0.115f,
-            )
-            .size(width = infoWidth, height = designHeight * 0.160f)
-            .testTag("people_room_info_bar"),
+        Modifier.fillMaxSize().background(PeopleBookPaper)
+            .statusBarsPadding().navigationBarsPadding().testTag("people_room_screen"),
     ) {
-        val barWidth = maxWidth
-        val barHeight = maxHeight
-        Image(
-            painter = painterResource(R.drawable.people_room_top_info_bar),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.FillBounds,
-        )
-
-        val avatarSize = minOf(barWidth * 0.150f, barHeight * 0.82f)
-        state.leftPlayerAvatarRes?.let { avatarRes ->
-            RoomInfoImage(
-                resId = avatarRes,
-                descriptionRes = state.leftPlayerDescriptionRes,
-                tag = "people_room_player_left",
-                centerFraction = 0.128f,
-                size = avatarSize,
-                barWidth = barWidth,
-                barHeight = barHeight,
-                circular = true,
-            )
-        }
-        if (state.hasColorAssignment) RoomInfoImage(
-            resId = R.drawable.people_room_black_disc,
-            descriptionRes = R.string.people_room_black_disc_description,
-            tag = "people_room_disc_black",
-            centerFraction = 0.205f,
-            size = minOf(barWidth * 0.064f, barHeight * 0.50f),
-            barWidth = barWidth,
-            barHeight = barHeight,
-        )
-
-        val timeTextSize = (designWidth.value * 0.041f).sp
-        Row(
-            modifier = Modifier
-                .offset(
-                    x = barWidth * 0.270f,
-                    y = barHeight * 0.23f,
-                )
-                .size(height = barHeight * 0.54f, width = barWidth * 0.26f)
-                .testTag("people_room_time"),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+        val boardSize = minOf(maxWidth - 8.dp, 560.dp)
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Icon(
-                imageVector = Icons.Outlined.Schedule,
-                contentDescription = null,
-                modifier = Modifier.size(minOf(16.dp, barHeight * 0.23f)),
-                tint = RoomIvory,
-            )
-            Text(
-                text = appString(R.string.people_room_time_minutes, state.minutesPerPlayer),
-                color = RoomIvory,
-                fontSize = timeTextSize,
-                lineHeight = timeTextSize * 1.1f,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                softWrap = false,
-                modifier = Modifier.testTag("people_room_time_label"),
-            )
-            Icon(
-                imageVector = Icons.Filled.ChevronRight,
-                contentDescription = null,
-                modifier = Modifier.size(minOf(16.dp, barHeight * 0.23f)),
-                tint = RoomGold,
-            )
-        }
-
-        state.watcherAvatarRes.take(3).forEachIndexed { index, avatarRes ->
-            val size = minOf(barWidth * 0.060f, barHeight * 0.42f)
-            RoomInfoImage(
-                resId = avatarRes,
-                descriptionRes = R.string.people_room_watcher,
-                tag = "people_room_watcher_$index",
-                centerFraction = 0.545f + index * 0.060f,
-                size = size,
-                barWidth = barWidth,
-                barHeight = barHeight,
-                circular = true,
-            )
-        }
-
-        val countSize = minOf(barWidth * 0.066f, barHeight * 0.45f)
-        Box(
-            modifier = Modifier
-                .offset(
-                    x = barWidth * 0.715f - countSize / 2f,
-                    y = barHeight * 0.5f - countSize / 2f,
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).testTag("people_room_title_banner"), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onBack, modifier = Modifier.testTag("people_room_back")) {
+                    Text("‹", color = PeopleBookAccent, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { contentDescription = backDescription })
+                }
+                Text(
+                    appString(state.roomNameRes),
+                    modifier = Modifier.weight(1f).testTag("people_room_title"),
+                    fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleLarge, color = PeopleBookInk,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                .size(countSize),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = "+${state.additionalWatcherCount}",
-                color = RoomIvory,
-                fontSize = (designWidth.value * 0.039f).sp,
-                lineHeight = (designWidth.value * 0.042f).sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                softWrap = false,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.testTag("people_room_watcher_count"),
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 4.dp).testTag("people_room_info_bar"),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                RoomPlayerCard(Modifier.weight(1f), state.leftName, state.leftPlayerAvatarRes, state.leftPlayerDescriptionRes,
+                    if (state.hasColorAssignment) R.drawable.people_room_black_disc else null, true)
+                RoomPlayerCard(Modifier.weight(1f), state.rightName, state.rightPlayerAvatarRes, state.rightPlayerDescriptionRes,
+                    if (state.hasColorAssignment) R.drawable.people_room_white_disc else null, false)
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val status = when {
+                    !state.isConnected -> R.string.people_room_connecting
+                    state.isFinished -> R.string.people_room_finished
+                    !state.isPlaying -> R.string.people_room_waiting
+                    state.isSelfTurn -> R.string.people_room_your_turn
+                    else -> R.string.play_lobby_status_playing
+                }
+                Text(appString(status), color = PeopleBookAccent, fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                val remaining = state.selfRemainingMillis
+                Box(Modifier.testTag("people_room_time")) {
+                Text(
+                    if (remaining != null && state.isPlaying) {
+                        val seconds = (remaining.coerceAtLeast(0) + 999) / 1000
+                        "%d:%02d".format(seconds / 60, seconds % 60)
+                    } else appString(R.string.people_room_time_minutes, state.minutesPerPlayer),
+                    color = PeopleBookInk, style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.testTag("people_room_time_label"),
+                )
+                }
+            }
+            PeoplePlayRoomBoard(
+                modifier = Modifier.size(boardSize).border(1.dp, PeopleBookAccent).testTag("people_room_board"),
+                boardCells = state.boardCells, legalMoves = state.legalMoves,
+                canPlay = state.canPlay, onCellClicked = onCellClicked,
             )
-        }
-
-        if (state.hasColorAssignment) RoomInfoImage(
-            resId = R.drawable.people_room_white_disc,
-            descriptionRes = R.string.people_room_white_disc_description,
-            tag = "people_room_disc_white",
-            centerFraction = 0.795f,
-            size = minOf(barWidth * 0.064f, barHeight * 0.50f),
-            barWidth = barWidth,
-            barHeight = barHeight,
-        )
-        state.rightPlayerAvatarRes?.let { avatarRes ->
-            RoomInfoImage(
-                resId = avatarRes,
-                descriptionRes = state.rightPlayerDescriptionRes,
-                tag = "people_room_player_right",
-                centerFraction = 0.905f,
-                size = avatarSize,
-                barWidth = barWidth,
-                barHeight = barHeight,
-                circular = true,
-            )
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                state.watcherAvatarRes.take(3).forEachIndexed { index, avatar ->
+                    Image(painterResource(avatar), appString(R.string.people_room_watcher),
+                        Modifier.size(22.dp).testTag("people_room_watcher_$index"), contentScale = ContentScale.Fit)
+                }
+                Text(appString(R.string.play_lobby_watching, state.watcherAvatarRes.size + state.additionalWatcherCount),
+                    modifier = Modifier.weight(1f).testTag("people_room_watcher_count"),
+                    color = PeopleBookCaption, style = MaterialTheme.typography.bodySmall)
+                Text(lobbyPresenceLabel(lobbyOthers), color = PeopleBookAccent, style = MaterialTheme.typography.bodySmall)
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (state.showSeatAction) {
+                    val taking = state.seatActionLabelRes == R.string.people_room_take_seat
+                    val tag = if (taking) "people_room_take_seat" else "people_room_leave_seat"
+                    Button(onClick = if (taking) onTakeSeat else onLeaveSeat, modifier = Modifier.weight(1f).testTag(tag),
+                        shape = RoundedCornerShape(8.dp), colors = ButtonDefaults.buttonColors(containerColor = PeopleBookAccent, contentColor = PeopleBookLeaf)) {
+                        Text(appString(state.seatActionLabelRes), modifier = Modifier.testTag("${tag}_label"))
+                    }
+                }
+                OutlinedButton(onClick = onExit, modifier = Modifier.weight(1f).testTag("people_room_exit"),
+                    shape = RoundedCornerShape(8.dp), border = BorderStroke(1.dp, PeopleBookRule),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = PeopleBookInk)) {
+                    Text(appString(R.string.people_room_exit), modifier = Modifier.testTag("people_room_exit_label"))
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun RoomInfoImage(
-    @DrawableRes resId: Int,
-    @StringRes descriptionRes: Int,
-    tag: String,
-    centerFraction: Float,
-    size: Dp,
-    barWidth: Dp,
-    barHeight: Dp,
-    circular: Boolean = false,
+private fun RoomPlayerCard(
+    modifier: Modifier,
+    name: String?,
+    avatar: Int?,
+    description: Int,
+    disc: Int?,
+    left: Boolean,
 ) {
-    Image(
-        painter = painterResource(resId),
-        contentDescription = appString(descriptionRes),
-        modifier = Modifier
-            .offset(
-                x = barWidth * centerFraction - size / 2f,
-                y = barHeight / 2f - size / 2f,
-            )
-            .size(size)
-            .then(if (circular) Modifier.clip(CircleShape) else Modifier)
-            .testTag(tag),
-        contentScale = ContentScale.Fit,
-    )
+    Row(
+        modifier.background(PeopleBookLeaf, RoundedCornerShape(8.dp))
+            .border(1.dp, PeopleBookRule, RoundedCornerShape(8.dp)).padding(6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        if (avatar != null) Image(painterResource(avatar), appString(description),
+            Modifier.size(36.dp).testTag(if (left) "people_room_player_left" else "people_room_player_right"),
+            contentScale = ContentScale.Fit)
+        if (disc != null) Image(painterResource(disc),
+            appString(if (left) R.string.people_room_black_disc_description else R.string.people_room_white_disc_description),
+            Modifier.size(18.dp).testTag(if (left) "people_room_disc_black" else "people_room_disc_white"))
+        Column(Modifier.weight(1f)) {
+            Text(appString(description), color = PeopleBookCaption, style = MaterialTheme.typography.labelSmall,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name ?: if (avatar == null) appString(R.string.people_room_empty_seat) else appString(description),
+                color = PeopleBookInk, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
 }
-
-private const val GridLeft = 0.056f
-private const val GridRight = 0.944f
-private const val GridTop = 0.051f
-private const val GridBottom = 0.927f
 
 private const val RoomReferenceBoard = """
 ........
@@ -406,19 +212,13 @@ internal fun PeoplePlayRoomBoard(
     onCellClicked: (Position) -> Unit = {},
 ) {
     BoxWithConstraints(modifier) {
-        Image(
-            painter = painterResource(R.drawable.people_room_board_thin_luxury),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize().testTag("people_room_board_art"),
-            contentScale = ContentScale.Fit,
-        )
-
-        val gridLeft = maxWidth * GridLeft
-        val gridTop = maxHeight * GridTop
-        val cellWidth = maxWidth * (GridRight - GridLeft) / 8f
-        val cellHeight = maxHeight * (GridBottom - GridTop) / 8f
+        Box(Modifier.fillMaxSize().background(Color(0xFF49735A)).testTag("people_room_board_art"))
+        val gridLeft = 0.dp
+        val gridTop = 0.dp
+        val cellWidth = maxWidth / 8f
+        val cellHeight = maxHeight / 8f
         val markerSize = minOf(cellWidth, cellHeight) * 0.46f
-        val discSize = minOf(cellWidth, cellHeight) * 0.86f
+        val discSize = minOf(cellWidth, cellHeight) * 0.91f
         val rows = if (boardCells == null) RoomReferenceBoard.trimIndent().lines() else null
 
         for (row in 0 until 8) {
@@ -429,6 +229,7 @@ internal fun PeoplePlayRoomBoard(
                     modifier = Modifier
                         .offset(x = cellX, y = cellY)
                         .size(width = cellWidth, height = cellHeight)
+                        .border(0.5.dp, Color(0xFF244737))
                         .clickable(enabled = boardCells == null || (canPlay && Position(row, column) in legalMoves)) {
                             if (boardCells != null) onCellClicked(Position(row, column))
                         }
@@ -472,51 +273,3 @@ internal fun PeoplePlayRoomBoard(
     }
 }
 
-@Composable
-private fun RoomAction(
-    @DrawableRes imageRes: Int,
-    @StringRes labelRes: Int,
-    icon: @Composable (Modifier) -> Unit,
-    designWidth: Dp,
-    designHeight: Dp,
-    designLeft: Dp,
-    designTop: Dp,
-    xFraction: Float,
-    testTag: String,
-    onClick: () -> Unit,
-) {
-    val buttonWidth = designWidth * 0.45f
-    Box(
-        modifier = Modifier
-            .offset(
-                x = designLeft + designWidth * xFraction,
-                y = designTop + designHeight * 0.832f,
-            )
-            .size(width = buttonWidth, height = designHeight * 0.170f)
-            .clickable(onClick = onClick)
-            .testTag(testTag),
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(
-            painter = painterResource(imageRes),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.FillBounds,
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            icon(Modifier.size(minOf(24.dp, designWidth * 0.07f)))
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = appString(labelRes),
-                color = RoomIvory,
-                fontSize = (designWidth.value * 0.043f).sp,
-                lineHeight = (designWidth.value * 0.050f).sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                softWrap = false,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.testTag("${testTag}_label"),
-            )
-        }
-    }
-}
