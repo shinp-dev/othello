@@ -19,6 +19,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,8 +66,9 @@ internal fun PeoplePlayRoomScreen(
     lobbyOthers: Int? = null,
 ) {
     PeopleBookSystemBars()
+    val backDescription = appString(R.string.people_room_back_description)
     BoxWithConstraints(
-        Modifier.fillMaxSize().background(PeopleBookPaper).testTag("people_room_background")
+        Modifier.fillMaxSize().background(PeopleBookPaper)
             .statusBarsPadding().navigationBarsPadding().testTag("people_room_screen"),
     ) {
         val boardSize = minOf(maxWidth - 8.dp, 560.dp)
@@ -74,13 +77,13 @@ internal fun PeoplePlayRoomScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).testTag("people_room_title_banner"), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onBack, modifier = Modifier.testTag("people_room_back")) {
-                    Text("‹", color = PeopleBookAccent, style = MaterialTheme.typography.headlineSmall)
+                    Text("‹", color = PeopleBookAccent, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { contentDescription = backDescription })
                 }
                 Text(
                     appString(state.roomNameRes),
-                    modifier = Modifier.weight(1f).testTag("people_room_title_banner").testTag("people_room_title"),
+                    modifier = Modifier.weight(1f).testTag("people_room_title"),
                     fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold,
                     style = MaterialTheme.typography.titleLarge, color = PeopleBookInk,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -100,7 +103,7 @@ internal fun PeoplePlayRoomScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val status = when {
-                    !state.isConnected -> R.string.people_presence_unknown
+                    !state.isConnected -> R.string.people_room_connecting
                     state.isFinished -> R.string.people_room_finished
                     !state.isPlaying -> R.string.people_room_waiting
                     state.isSelfTurn -> R.string.people_room_your_turn
@@ -109,6 +112,7 @@ internal fun PeoplePlayRoomScreen(
                 Text(appString(status), color = PeopleBookAccent, fontWeight = FontWeight.SemiBold,
                     style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 val remaining = state.selfRemainingMillis
+                Box(Modifier.testTag("people_room_time")) {
                 Text(
                     if (remaining != null && state.isPlaying) {
                         val seconds = (remaining.coerceAtLeast(0) + 999) / 1000
@@ -117,6 +121,7 @@ internal fun PeoplePlayRoomScreen(
                     color = PeopleBookInk, style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.testTag("people_room_time_label"),
                 )
+                }
             }
             PeoplePlayRoomBoard(
                 modifier = Modifier.size(boardSize).border(1.dp, PeopleBookAccent).testTag("people_room_board"),
