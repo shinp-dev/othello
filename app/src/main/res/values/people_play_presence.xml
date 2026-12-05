@@ -8,4 +8,5 @@
     <string name="people_room_empty_seat">Empty seat</string>
     <string name="people_room_your_turn">Your turn</string>
     <string name="people_room_finished">Game finished</string>
+    <string name="people_room_connecting">Connecting / disconnected</string>
 </resources>
