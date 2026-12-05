@@ -185,6 +185,11 @@ export function createPeoplePlayHandler(
       if (isRooms) {
         try {
           const rooms: LobbyProjection[] = await registry.listRooms();
+          const presence = url.searchParams.get("presence");
+          if (presence === "lobby" || presence === "room") {
+            const lobbyOthers = await registry.lobbyPresence(authenticated.userId, presence === "lobby");
+            return jsonResponse({ rooms, lobbyOthers }, 200, { "cache-control": "no-store" });
+          }
           return jsonResponse({ rooms });
         } catch {
           return jsonResponse({ error: "INTERNAL_ERROR" }, 500);
