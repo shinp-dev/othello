@@ -36,6 +36,7 @@ internal data class PeoplePlayRoomPresentationState(
     val selfIsBlack: Boolean? = null,
     val blackToMove: Boolean? = null,
     val remainingMillis: Long? = null,
+    val lastMove: Position? = null,
     val watcherAvatarRes: List<Int> = listOf(
         R.drawable.play_lobby_icon_adult_woman,
         R.drawable.play_lobby_icon_girl,
@@ -114,14 +115,14 @@ internal fun PeoplePlayRoomScreen(
         PeoplePlayRoomBoard(
             modifier = Modifier.fillMaxWidth().aspectRatio(1f).testTag("people_room_board"),
             boardCells = state.boardCells, legalMoves = state.legalMoves,
-            canPlay = state.canPlay, onCellClicked = onCellClicked,
+            canPlay = state.canPlay, onCellClicked = onCellClicked, lastMove = state.lastMove,
         )
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(appString(R.string.play_lobby_watching, state.watcherAvatarRes.size + state.additionalWatcherCount),
+            Text(appString(if (state.hasColorAssignment) R.string.play_lobby_watching else R.string.people_play_unseated_count, state.watcherAvatarRes.size + state.additionalWatcherCount),
                 color = PeopleBookCaption, style = MaterialTheme.typography.bodySmall)
             state.watcherAvatarRes.take(3).forEachIndexed { index, avatar ->
                 Image(painterResource(avatar), appString(R.string.people_room_watcher),
@@ -202,8 +203,9 @@ internal fun PeoplePlayRoomBoard(
     modifier: Modifier = Modifier, boardCells: List<Int>? = null,
     legalMoves: Set<Position> = emptySet(), canPlay: Boolean = false,
     onCellClicked: (Position) -> Unit = {},
+    lastMove: Position? = null,
 ) {
-    Column(modifier.background(RoomGreen).border(1.dp, RoomGrid).testTag("people_room_board_art")) {
+    Column(modifier.background(RoomGreen).border(1.dp, RoomGrid)) {
         repeat(8) { row ->
             Row(Modifier.fillMaxWidth().weight(1f)) {
                 repeat(8) { column ->
@@ -212,7 +214,7 @@ internal fun PeoplePlayRoomBoard(
                         1 -> 'B'; 2 -> 'W'; else -> '.'
                     }
                     val marker = piece == 'M' || (piece == '.' && pos in legalMoves)
-                    Box(Modifier.weight(1f).fillMaxHeight().border(0.5.dp, RoomGrid)
+                    Box(Modifier.weight(1f).fillMaxHeight().background(if (pos == lastMove) Color(0xFFC8D9A8) else RoomGreen).border(0.5.dp, RoomGrid)
                         .clickable(enabled = boardCells == null || (canPlay && pos in legalMoves)) {
                             if (boardCells != null) onCellClicked(pos)
                         }.testTag("people_room_cell_${row + 1}_${column + 1}"),

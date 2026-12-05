@@ -85,7 +85,8 @@ internal class PeoplePlayLobbyController(
         try {
             val token = accessToken()?.takeIf(String::isNotBlank)
                 ?: throw PeoplePlayLobbyException("AUTH_REQUIRED")
-            val overview = repository.lobbyOverview(token, if (inRoom) "room" else if (visible && foreground) "lobby" else "away")
+            val location = if (!foreground) "away" else if (inRoom) "room" else if (visible && !mutableState.value.isOpeningRoom) "lobby" else "away"
+            val overview = repository.lobbyOverview(token, location)
             mutableState.value = mutableState.value.copy(rooms = overview.rooms, isRefreshing = false, lobbyPeople = overview.lobbyPeople, presenceFresh = true)
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             mutableState.value = mutableState.value.copy(isRefreshing = false)

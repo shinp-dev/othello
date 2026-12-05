@@ -81,16 +81,16 @@ class PeoplePlayRoomScreenshotTest {
             "people_room_black_2_4", "people_room_black_3_3", "people_room_black_4_4",
             "people_room_black_4_5", "people_room_black_4_8", "people_room_black_5_6",
             "people_room_black_6_4", "people_room_black_6_5",
-        ).forEach { composeRule.onNodeWithTag(it).assertIsDisplayed() }
+        ).forEach { composeRule.onNodeWithTag(it, useUnmergedTree = true).assertIsDisplayed() }
         listOf(
             "people_room_white_3_4", "people_room_white_3_5", "people_room_white_4_3",
             "people_room_white_4_6", "people_room_white_5_4", "people_room_white_5_5",
             "people_room_white_6_6", "people_room_white_7_7",
-        ).forEach { composeRule.onNodeWithTag(it).assertIsDisplayed() }
+        ).forEach { composeRule.onNodeWithTag(it, useUnmergedTree = true).assertIsDisplayed() }
         listOf(
             "people_room_move_2_3", "people_room_move_3_6", "people_room_move_4_2",
             "people_room_move_5_7", "people_room_move_7_4", "people_room_move_7_6",
-        ).forEach { composeRule.onNodeWithTag(it).assertIsDisplayed() }
+        ).forEach { composeRule.onNodeWithTag(it, useUnmergedTree = true).assertIsDisplayed() }
 
         listOf(R.string.people_room_leave_seat, R.string.people_room_exit).forEach { id ->
             composeRule.onNodeWithText(localizedContext.getString(id)).assertIsDisplayed()

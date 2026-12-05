@@ -15,6 +15,13 @@ import java.util.concurrent.TimeUnit
 
 class PeoplePlayRepositoryTest {
     @Test
+    fun overviewSupportsPresenceAndLegacyResponse() {
+        assertEquals(2, parsePeoplePlayLobbyOverview("""{"rooms":[],"lobbyPeople":2}""").lobbyPeople)
+        assertEquals(null, parsePeoplePlayLobbyOverview("""{"rooms":[]}""").lobbyPeople)
+        assertFails { parsePeoplePlayLobbyOverview("""{"rooms":[],"lobbyPeople":-1}""") }
+    }
+
+    @Test
     fun roomListMapsAllSupportedTimeControlsAndBothProjectionPhases() {
         val durations = listOf(
             "TWENTY_MINUTES", "FIFTEEN_MINUTES", "TEN_MINUTES", "FIVE_MINUTES", "THREE_MINUTES",

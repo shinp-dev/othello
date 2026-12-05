@@ -27,6 +27,7 @@ internal fun PeoplePlayRoomUiState.toPresentationState(): PeoplePlayRoomPresenta
         selfIsBlack = selfColor?.let { it == PlayerColor.BLACK },
         blackToMove = if (playing) room?.nextTurn?.let { it == PlayerColor.BLACK } else null,
         remainingMillis = remainingMillis,
+        lastMove = acceptedMoves.lastOrNull(),
         watcherAvatarRes = watcherIcons,
         additionalWatcherCount = room?.let { (it.spectatorCount - it.spectatorAvatarPreview.size).coerceAtLeast(0) } ?: 0,
         boardCells = room?.board ?: List(64) { 0 },
