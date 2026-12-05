@@ -8,4 +8,5 @@
     <string name="people_room_empty_seat">空席</string>
     <string name="people_room_your_turn">あなたの手番</string>
     <string name="people_room_finished">対局終了</string>
+    <string name="people_room_connecting">接続確認中・切断中</string>
 </resources>
