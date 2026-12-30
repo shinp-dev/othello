@@ -6,25 +6,28 @@ import kotlin.test.assertTrue
 import org.junit.Test
 
 class GuiInformationArchitectureContractTest {
-    private val main = File("src/main/kotlin/com/example/othello/MainActivity.kt").readText()
-    private val board = File("src/main/kotlin/com/example/othello/BoardUi.kt").readText()
-    private val analysis = File("src/main/kotlin/com/example/othello/AnalysisScreens.kt").readText()
-    private val topLevel = File("src/main/kotlin/com/example/othello/TopLevelScreens.kt").readText()
-    private val deep = File("src/main/kotlin/com/example/othello/DeepEnjoyScreen.kt").readText()
-    private val positionReview = File("src/main/kotlin/com/example/othello/PositionReviewScreens.kt").readText()
-    private val theoryExploration = File("src/main/kotlin/com/example/othello/TheoryExplorationScreens.kt").readText()
-    private val theoryBoardText = File("src/main/kotlin/com/example/othello/TheoryBoardTextSettings.kt").readText()
+    private val main = File("src/main/kotlin/com/example/othello/study/StudyRoute.kt").readText()
+    private val board = File("src/main/kotlin/com/example/othello/board/CoordinateBoard.kt").readText()
+    private val analysis = File("src/main/kotlin/com/example/othello/study/settings/MatchSettingsScreen.kt").readText() +
+        File("src/main/kotlin/com/example/othello/study/settings/ReviewSettingsScreen.kt").readText() +
+        File("src/main/kotlin/com/example/othello/study/settings/CommonSettingsScreen.kt").readText() +
+        File("src/main/kotlin/com/example/othello/study/about/AppInfoScreens.kt").readText()
+    private val topLevel = File("src/main/kotlin/com/example/othello/study/about/MoreScreen.kt").readText()
+    private val deep = File("src/main/kotlin/com/example/othello/study/StudyHomeScreen.kt").readText()
+    private val positionReview = File("src/main/kotlin/com/example/othello/study/position/PositionReviewScreen.kt").readText()
+    private val theoryExploration = File("src/main/kotlin/com/example/othello/study/theory/TheoryExplorationScreen.kt").readText()
+    private val theoryBoardText = File("src/main/kotlin/com/example/othello/board/BoardTextSettings.kt").readText()
 
     @Test
     fun deepHomeKeepsPlayReviewAndSettingsWithoutRetiredFeatures() {
-        assertTrue("R.string.deep_battle_section" in deep)
-        assertTrue("R.string.deep_review_section" in deep)
-        assertTrue("R.string.deep_settings_section" in deep)
-        assertTrue("R.string.play_against_ai" in deep)
+        assertTrue("PaperPageHeader(appString(R.string.study_home_title), onBack)" in deep)
+        assertTrue("R.string.more" in deep)
+        assertTrue("onRetryFailedLocalRecords" in deep)
+        assertFalse("R.string.play_against_ai" in deep)
         assertTrue("R.string.two_player_match" in deep)
         assertTrue("R.string.position_review" in deep)
         assertTrue("R.string.theory_exploration" in deep)
-        assertTrue("R.string.offline_records" in deep)
+        assertTrue("R.string.game_records" in deep)
         assertTrue("R.string.match_settings" in deep)
         assertTrue("R.string.review_settings" in deep)
         assertTrue("R.string.common_settings" in deep)
@@ -36,13 +39,11 @@ class GuiInformationArchitectureContractTest {
 
     @Test
     fun deepModeHasNoBottomTabBarAndScoreHeaderKeepsModeOutOfTheFourthColumn() {
-        val advancedBody = main.substringAfter("private fun AuthenticatedApp(")
-            .substringBefore("private fun LocalMatchScreen(")
-        val score = main.substringAfter("private fun ScoreHeader(game:")
-            .substringBefore("private fun OthelloBoard")
-        assertFalse("ChanrivaBottomNavigation(" in advancedBody)
-        assertTrue("ScoreHeader(viewState.game)" in main)
-        assertTrue("status.orEmpty()" in score)
+        val studyBody = main
+        val score = File("src/main/kotlin/com/example/othello/board/MatchBoard.kt").readText().substringAfter("internal fun ScoreHeader(game:")
+        assertFalse("ChanrivaBottomNavigation(" in studyBody)
+        assertTrue("ScoreHeader(viewState.game)" in File("src/main/kotlin/com/example/othello/study/twoplayer/TwoPlayerMatchScreen.kt").readText())
+        assertFalse("status: String?" in score)
         assertFalse("AI対局" in score)
         assertFalse("ローカル" in score)
     }
@@ -56,9 +57,10 @@ class GuiInformationArchitectureContractTest {
 
     @Test
     fun settingsAndDataActionsUseTheNewHierarchy() {
-        assertTrue(analysis.contains("R.string.ai_match_settings"))
-        assertTrue(analysis.contains("R.string.match_common_settings"))
-        assertTrue(analysis.contains("if (status.evaluationData != null)"))
+        assertFalse(analysis.contains("R.string.ai_match_settings"))
+        assertTrue(analysis.contains("R.string.match_settings"))
+        assertTrue(analysis.contains("if (status.reviewOverride != null)"))
+        assertTrue(analysis.contains("R.string.delete_eval_use_shared"))
         assertTrue(analysis.contains("if (status.openingBook != null)"))
         assertTrue(analysis.contains("R.string.delete_eval_confirm_text"))
         assertTrue(analysis.contains("R.string.delete_book_confirm_text"))
@@ -83,7 +85,7 @@ class GuiInformationArchitectureContractTest {
         assertTrue(analysis.indexOf("R.string.edax_about") < analysis.indexOf("R.string.oss_licenses"))
         assertTrue(analysis.indexOf("R.string.edax_about") < analysis.indexOf("R.string.edax_disclaimer"))
         assertTrue(analysis.contains("fontSize = 11.sp"))
-        assertTrue(analysis.contains("color = ChanrivaColors.accent"))
+        assertTrue(analysis.contains("color = MaterialTheme.colorScheme.primary"))
         assertFalse(analysis.contains("Text(appString(R.string.app_name), style = MaterialTheme.typography.labelLarge"))
     }
 
@@ -94,17 +96,16 @@ class GuiInformationArchitectureContractTest {
         assertFalse(positionReview.contains("LocalGameRecord"))
         assertFalse(positionReview.contains("ResearchReviewPanel"))
         assertFalse(positionReview.contains("ResearchPositionRepository"))
-        assertTrue("onPositionReview = { destination = AppDestination.POSITION_REVIEW_HOME }" in main)
-        assertTrue("onTheoryExploration = { destination = AppDestination.THEORY_EXPLORATION }" in main)
-        assertTrue("onOfflineRecords = { destination = AppDestination.OFFLINE_RECORDS }" in main)
-        assertFalse("onOnlineStart =" in main.substringAfter("destination == AppDestination.PLAY -> DeepEnjoyScreen(")
-            .substringBefore("destination == AppDestination.THEORY_EXPLORATION"))
+        assertTrue("onPositionReview = { destination = StudyDestination.POSITION_REVIEW_HOME }" in main)
+        assertTrue("onTheoryExploration = { destination = StudyDestination.THEORY_EXPLORATION }" in main)
+        assertTrue("onGameRecords = { destination = StudyDestination.GAME_RECORDS }" in main)
+        assertFalse("onOnlineStart =" in main.substringAfter("StudyHomeScreen(")
+            .substringBefore("StudyDestination.THEORY_EXPLORATION ->"))
     }
 
     @Test
     fun positionReviewAutomaticallyAnalyzesAndHasNoManualAnalysisButton() {
         val screen = positionReview.substringAfter("internal fun PositionReviewScreen(")
-            .substringBefore("private fun EditablePositionBoard")
 
         assertTrue(screen.contains("analysisCoordinator.begin(state, settings)"))
         assertTrue(screen.contains("analysisCoordinator.complete(request, session.current, currentSettings, analyzed)"))
@@ -127,7 +128,7 @@ class GuiInformationArchitectureContractTest {
         assertTrue(theoryExploration.contains("result = null"))
         assertTrue(theoryBoardText.indexOf("text = edaxText") < theoryBoardText.indexOf("text = metricText"))
         assertFalse(theoryExploration.contains("PositionReviewSession"))
-        assertFalse(theoryExploration.contains("ReviewScreenV2"))
+        assertFalse(theoryExploration.contains("GameReviewScreen"))
         assertFalse(theoryExploration.contains("LocalGameRecord"))
         assertFalse(theoryExploration.contains("save_position_review"))
         assertFalse(theoryExploration.contains("analyze_all_legal_moves"))

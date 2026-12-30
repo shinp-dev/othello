@@ -6,16 +6,15 @@ import kotlin.test.assertTrue
 import org.junit.Test
 
 class AnalysisSettingsEntryPointContractTest {
-    private val main = source("MainActivity.kt")
-    private val review = source("BetaScreens.kt")
-        .substringAfter("internal fun ReviewScreenV2(")
+    private val main = source("study/StudyRoute.kt")
+    private val review = source("study/review/GameReviewScreen.kt")
+        .substringAfter("internal fun GameReviewScreen(")
         .substringBefore("if (showMemoDialog)")
-    private val positionReview = source("PositionReviewScreens.kt")
+    private val positionReview = source("study/position/PositionReviewScreen.kt")
         .substringAfter("internal fun PositionReviewScreen(")
-        .substringBefore("private fun EditablePositionBoard")
-    private val theoryExploration = source("TheoryExplorationScreens.kt")
+    private val theoryExploration = source("study/theory/TheoryExplorationScreen.kt")
         .substringAfter("private fun TheoryExplorationContent(")
-    private val commonSettings = source("AnalysisScreens.kt")
+    private val commonSettings = source("study/settings/CommonSettingsScreen.kt")
         .substringAfter("internal fun CommonSettingsScreen(")
 
     @Test
@@ -35,16 +34,22 @@ class AnalysisSettingsEntryPointContractTest {
 
     @Test
     fun entryPointsReuseTheExistingSettingsScreenAndReturnToTheirSources() {
-        assertTrue("destination == AppDestination.COMMON_SETTINGS -> CommonSettingsScreen(" in main)
-        assertTrue("R.string.auto_setup_eval" in commonSettings)
+        assertTrue("StudyDestination.COMMON_SETTINGS -> CommonSettingsScreen(" in main)
+        assertFalse("downloadOfficialEvaluationData" in commonSettings)
+        assertTrue("manager.selectEvaluationData" in commonSettings)
+        assertTrue("officialOnly = initialReview != null" in main)
+        assertTrue("dataManager.analysisSettings(reviewSettings, officialOnly)" in review)
+        assertTrue("!officialOnly && status.evaluationData == null" in review)
         assertTrue("R.string.choose_eval" in commonSettings)
 
         listOf(
-            "AppDestination.REVIEW",
-            "AppDestination.POSITION_REVIEW",
-            "AppDestination.THEORY_EXPLORATION",
+            "StudyDestination.REVIEW",
+            "StudyDestination.POSITION_REVIEW",
+            "StudyDestination.THEORY_EXPLORATION",
         ).forEach { sourceDestination ->
-            assertTrue("commonSettingsBackDestination = $sourceDestination" in main)
+            val branch = main.substringAfter("$sourceDestination ->").substringBefore("\n                StudyDestination.")
+            assertTrue("onOpenCommonSettings = ::openCommonSettings" in branch)
+            assertTrue("commonSettingsBackDestination = destination" in main)
         }
     }
 
@@ -58,7 +63,7 @@ class AnalysisSettingsEntryPointContractTest {
     }
 
     private fun assertEvaluationSettingsEntryPoint(screen: String, statusName: String) {
-        val entryPoint = screen.substringAfter("if ($statusName.evaluationData == null) {")
+        val entryPoint = screen.substringAfter("$statusName.evaluationData == null) {")
             .substringBefore("}\n")
 
         assertTrue("onClick = onOpenCommonSettings" in entryPoint)

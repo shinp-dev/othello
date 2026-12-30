@@ -131,6 +131,7 @@ class LocalMatchControllerTest {
         assertTrue(guard < 120)
         assertEquals(1, emitted)
         assertEquals(LocalRecordType.LOCAL_HUMAN, controller.viewState.completedRecord?.type)
+        assertNull(controller.viewState.completedRecord?.aiOpponentName)
         assertEquals(FinishReason.NORMAL, controller.viewState.completedRecord?.finishReason)
         assertEquals(controller.viewState.moves, controller.viewState.completedRecord?.moves)
         val result = assertNotNull(controller.viewState.completedRecord?.result)
@@ -144,6 +145,20 @@ class LocalMatchControllerTest {
         assertEquals(FinishReason.RESIGNATION, controller.viewState.completedRecord?.finishReason)
         assertEquals(LocalMatchStatusMessage.Resigned(Disc.BLACK), controller.viewState.message)
         assertFalse(LocalMatchController().viewState.completedRecord != null)
+    }
+
+    @Test
+    fun aiResignationKeepsOpponentAcrossRematches() {
+        val controller = LocalMatchController(LocalMatchMode.AI, Disc.BLACK, aiOpponentName = "うさぎ")
+        val first = assertNotNull(controller.resign())
+        assertEquals(FinishReason.RESIGNATION, first.finishReason)
+        assertEquals("うさぎ", first.aiOpponentName)
+        controller.reset()
+        assertTrue(controller.play(controller.viewState.game.legalMoves.first()))
+        val second = assertNotNull(controller.resign())
+        assertEquals("うさぎ", second.aiOpponentName)
+        assertFalse(first.localId == second.localId)
+        assertNull(LocalMatchController(LocalMatchMode.AI, Disc.BLACK).resign()?.aiOpponentName)
     }
 
     @Test
@@ -216,7 +231,7 @@ class LocalMatchControllerTest {
 
     @Test
     fun aiMatchCanUndoAfterGameEnd() {
-        val controller = LocalMatchController(LocalMatchMode.AI, Disc.BLACK)
+        val controller = LocalMatchController(LocalMatchMode.AI, Disc.BLACK, aiOpponentName = "ひよこ")
         var beforeLatestHumanMove = controller.viewState.game
         var transcriptBeforeLatestHumanMove = controller.viewState.moves
         var guard = 0
@@ -229,7 +244,9 @@ class LocalMatchControllerTest {
                 playAiMove(controller)
             }
         }
-        assertNotNull(controller.viewState.completedRecord)
+        val record = assertNotNull(controller.viewState.completedRecord)
+        assertEquals(FinishReason.NORMAL, record.finishReason)
+        assertEquals("ひよこ", record.aiOpponentName)
 
         assertNotNull(controller.undo())
 

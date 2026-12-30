@@ -1,6 +1,8 @@
 package com.example.othello.review
 
+import com.example.othello.game.Disc
 import com.example.othello.game.GameState
+import com.example.othello.game.MoveOutcome
 import com.example.othello.game.Position
 import com.example.othello.records.FinishReason
 import com.example.othello.records.MatchResult
@@ -18,6 +20,39 @@ class ReviewSessionTest {
         finishedAtEpochMillis = 1,
         finishReason = FinishReason.NORMAL,
     )
+
+    @Test
+    fun directReviewStartsBeforePlayersLastPlacementAndCanReturnToStart() {
+        val review = ReviewSession(record)
+        review.seekBeforeLastMoveBy(Disc.WHITE)
+        assertEquals(1, review.cursor)
+        assertTrue(record.moves[1] in review.current.legalMoves)
+        review.seekBeforeLastMoveBy(Disc.BLACK)
+        assertEquals(0, review.cursor)
+        val noMoves = ReviewSession(record.copy(moves = emptyList()))
+        noMoves.seekBeforeLastMoveBy(Disc.BLACK)
+        assertEquals(0, noMoves.cursor)
+    }
+
+    @Test
+    fun aForcedPassIsNotAReviewDecision() {
+        val moves = mutableListOf<Position?>()
+        var game = GameState()
+        while (game.legalMoves.isNotEmpty()) {
+            val move = game.legalMoves.first()
+            moves += move
+            game = (game.play(move) as MoveOutcome.Played).state
+        }
+        val player = game.currentPlayer
+        val expectedPly = moves.lastIndex - 1
+        assertTrue(expectedPly > 0)
+        moves += null
+        val session = ReviewSession(record.copy(moves = moves))
+        session.seekBeforeLastMoveBy(player)
+        assertEquals(expectedPly, session.cursor)
+        assertEquals(player, session.current.currentPlayer)
+        assertTrue(moves[expectedPly] in session.current.legalMoves)
+    }
 
     @Test
     fun navigationAvailabilityTracksInitialMiddleAndFinalPositions() {
@@ -67,22 +102,25 @@ class ReviewSessionTest {
     @Test
     fun mainLineNavigationAndVariationNeverMutateRecord() {
         val session = ReviewSession(record)
-        assertEquals(record.result, session.reviewInput.result)
-        assertEquals(record.finishReason, session.reviewInput.finishReason)
-        assertEquals(record.finishedAtEpochMillis, session.reviewInput.finishedAtEpochMillis)
+        val original = record.copy(moves = record.moves.toList())
         session.seek(1)
         val mainLine = session.current
         session.beginVariation()
-        val alternative = mainLine.legalMoves.first()
+        val alternative = mainLine.legalMoves.first { it != record.moves[1] }
         assertTrue(session.playVariation(alternative))
         assertTrue(session.isInVariation)
         assertFalse(session.current == mainLine)
 
-        session.saveVariationAndReturn()
+        session.seek(0)
+        session.next()
+        session.previous()
+        assertEquals(1, session.cursor)
+        assertEquals(record.moves.take(1) + alternative, session.currentVariationLine)
+        session.cancelVariation()
         assertFalse(session.isInVariation)
         assertEquals(mainLine, session.current)
-        assertEquals(1, session.currentVariations.size)
-        assertEquals(2, record.moves.size)
+        assertEquals(null, session.currentVariationLine)
+        assertEquals(original, record)
 
         session.seek(0)
         assertEquals(GameState(), session.current)

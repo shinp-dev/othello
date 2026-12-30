@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="standard_photobook_edition">夜の対戦写真集</string>
-    <string name="standard_photobook_page">%1$d / %2$d</string>
-    <string name="standard_photobook_previous">前のページ</string>
-    <string name="standard_photobook_next">次のページ</string>
-    <string name="standard_photobook_enter">相手を選ぶ</string>
-    <string name="standard_photobook_open">%1$sの写真を開く</string>
+    <string name="photobook_edition">対戦相手</string>
+    <string name="photobook_page">%1$d / %2$d</string>
+    <string name="photobook_previous">前のページ</string>
+    <string name="photobook_next">次のページ</string>
+    <string name="photobook_enter">対局する</string>
+    <string name="photobook_open">%1$sと対局する</string>
 </resources>

@@ -1,0 +1,6 @@
+<resources>
+    <string name="board_image_import">画像から盤面を読み取る</string>
+    <string name="board_image_help">座標や周囲の画面を含めず、8×8の盤面だけを正方形に切り抜いた画像を選んでください。読み取りは端末内で行います。推定結果なので、各マスを確認・修正してから手番を選んでください。</string>
+    <string name="board_image_loaded">画像を端末内で読み取りました。下の盤面を確認・修正してください。</string>
+    <string name="board_image_not_recognized">画像を読み取れませんでした。8×8の盤面だけを正方形に切り抜いた画像を選んでください。</string>
+</resources>

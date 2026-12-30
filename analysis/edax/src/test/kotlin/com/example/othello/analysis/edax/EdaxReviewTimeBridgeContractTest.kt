@@ -9,10 +9,10 @@ import org.junit.Test
 class EdaxReviewTimeBridgeContractTest {
     private val bridgeSource = File("src/main/cpp/edax_android_bridge.c").readText()
     private val reviewBody = bridgeSource.substringAfter("int edax_android_analyze(")
-        .substringBefore("static bool select_best_legal_book_move")
+        .substringBefore("const char *edax_android_version")
     private val jniSource = File("src/main/cpp/edax_jni.cpp").readText()
     private val jniReviewBody = jniSource.substringAfter("NativeEdax_nativeAnalyze(")
-        .substringBefore("NativeEdax_nativeChooseBestMove(")
+        .substringBefore("NativeEdax_nativeCancel(")
     private val kotlinSource = File("src/main/kotlin/com/example/othello/analysis/edax/ProductionAnalysisEngine.kt").readText()
     private val dataManagerSource = File("src/main/kotlin/com/example/othello/analysis/edax/EdaxDataManager.kt").readText()
 
@@ -20,8 +20,11 @@ class EdaxReviewTimeBridgeContractTest {
     fun candidateTimeTravelsThroughKotlinJniAndBridge() {
         assertTrue("timePerCandidateMs: Int" in kotlinSource)
         assertTrue("timePerCandidateMs = settings.timePerCandidateMs" in kotlinSource)
-        assertTrue("fun analysisSettings(settings: ReviewAnalysisSettings)" in dataManagerSource)
-        assertTrue("timePerCandidateMs = settings.timePerCandidateMs" in dataManagerSource)
+        val settingsBody = dataManagerSource.substringAfter("fun analysisSettings(", "")
+            .substringBefore("suspend fun importEvaluationData(")
+        assertTrue("settings: ReviewAnalysisSettings" in settingsBody)
+        assertTrue("commonDataStatus(officialOnly)" in settingsBody)
+        assertTrue("timePerCandidateMs = settings.timePerCandidateMs" in settingsBody)
         assertTrue("jint time_per_candidate_ms" in jniReviewBody)
         assertTrue("time_per_candidate_ms," in jniReviewBody)
         assertTrue("int time_per_candidate_ms" in reviewBody)
@@ -54,5 +57,12 @@ class EdaxReviewTimeBridgeContractTest {
     fun bridgeRemainsSingleTaskAndCandidateSearchRemainsSequential() {
         assertTrue(Regex("""options\.n_task\s*=\s*1\s*;""").containsMatchIn(bridgeSource))
         assertEquals(1, Regex("""\bforeach_bit\s*\(square, legal\)""").findAll(reviewBody).count())
+    }
+    @Test
+    fun evaluationDataIsReusedWhenThePathIsUnchanged() {
+        val ensureEvalBody = bridgeSource.substringAfter("static int ensure_eval(")
+            .substringBefore("static int ensure_book(")
+        assertTrue("eval_loaded && strcmp(eval_path_loaded, path) == 0" in ensureEvalBody)
+        assertTrue("return EDAX_ANDROID_OK" in ensureEvalBody)
     }
 }

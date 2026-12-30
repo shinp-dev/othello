@@ -1,8 +1,6 @@
 import java.security.MessageDigest
 import java.security.cert.X509Certificate
-import java.net.URI
 import java.util.jar.JarFile
-import java.util.Properties
 
 fun chanrivaGitOutput(vararg arguments: String): String? = runCatching {
     val output = providers.exec {
@@ -15,31 +13,6 @@ val chanrivaGitShortSha = chanrivaGitOutput("rev-parse", "--short=8", "HEAD")
 val chanrivaGitDirty = chanrivaGitShortSha?.let {
     chanrivaGitOutput("status", "--porcelain")?.isNotEmpty() == true
 }
-val chanrivaLocalProperties = Properties().apply {
-    val localFile = rootProject.file("local.properties")
-    if (localFile.exists()) localFile.inputStream().use(::load)
-}
-val peoplePlayApiBaseUrl = providers.gradleProperty("peoplePlay.apiBaseUrl")
-    .orElse(providers.environmentVariable("PEOPLE_PLAY_API_BASE_URL"))
-    .orElse(chanrivaLocalProperties.getProperty("peoplePlay.apiBaseUrl") ?: "")
-    .getOrElse("").trim().trimEnd('/')
-
-fun isSecurePeoplePlayApiUrl(value: String): Boolean = runCatching {
-    val parsed = URI(value)
-    parsed.scheme == "https" && !parsed.host.isNullOrBlank() && parsed.userInfo == null &&
-        parsed.query == null && parsed.fragment == null
-}.getOrDefault(false)
-
-val validatePeoplePlayApiUrl = tasks.register("validatePeoplePlayApiUrl") {
-    group = "verification"
-    description = "Fail closed when a release build has no HTTPS People Play Worker URL."
-    doLast {
-        if (!isSecurePeoplePlayApiUrl(peoplePlayApiBaseUrl)) {
-            throw GradleException("Release People Play configuration requires peoplePlay.apiBaseUrl (HTTPS Worker origin).")
-        }
-    }
-}
-
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -73,17 +46,17 @@ if (chanrivaConfiguredSigningEnvironmentCount != 0 && !chanrivaSigningConfigured
 android {
     namespace = "com.example.othello"
     compileSdk = 36
+    ndkVersion = "27.3.13750724"
 
     defaultConfig {
         applicationId = "com.shinpstudio.chanriva"
         minSdk = 26
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 5
-        versionName = "0.2.1"
+        versionCode = 7
+        versionName = "0.3.0"
         buildConfigField("String", "CHANRIVA_GIT_SHA", "\"${chanrivaGitShortSha ?: "unknown"}\"")
         buildConfigField("boolean", "CHANRIVA_GIT_DIRTY", (chanrivaGitDirty == true).toString())
-        buildConfigField("String", "PEOPLE_PLAY_API_BASE_URL", "\"${peoplePlayApiBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
@@ -100,6 +73,9 @@ android {
 
     buildTypes {
         getByName("release") {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             chanrivaUploadSigningConfig?.let { signingConfig = it }
         }
     }
@@ -181,43 +157,31 @@ tasks.register("verifyPlayReleaseSigning") {
 
 dependencies {
     implementation(project(":core:game"))
-    implementation(project(":core:auth"))
-    implementation(project(":core:network"))
     implementation(project(":core:designsystem"))
     implementation(project(":feature:match"))
     implementation(project(":feature:records"))
     implementation(project(":feature:review"))
     implementation(project(":feature:theory"))
-    implementation(project(":feature:profile"))
     implementation(project(":analysis:api"))
     implementation(project(":analysis:edax"))
-    implementation(project(":data:supabase"))
     implementation("androidx.activity:activity-compose:1.9.0")
     implementation("androidx.appcompat:appcompat:1.7.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.2")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.2")
     implementation("androidx.compose.material:material-icons-extended:1.6.8")
     implementation("androidx.compose.material3:material3:1.2.1")
     implementation("androidx.compose.ui:ui:1.6.8")
     implementation("androidx.compose.foundation:foundation:1.6.8")
     implementation("androidx.compose.ui:ui-tooling-preview:1.6.8")
     implementation("io.coil-kt.coil3:coil-compose:3.3.0")
-    implementation("io.coil-kt.coil3:coil-gif:3.3.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
     testImplementation(kotlin("test"))
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
-    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
     debugImplementation("androidx.compose.ui:ui-tooling:1.6.8")
     debugImplementation("androidx.compose.ui:ui-test-manifest:1.6.8")
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4:1.6.8")
-}
-
-tasks.matching { it.name == "preReleaseBuild" }.configureEach {
-    dependsOn(validatePeoplePlayApiUrl)
 }

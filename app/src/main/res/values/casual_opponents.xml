@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+
+
+
+    <string name="opponent_ai_clutch_title">Clutch victory!</string>
+    <string name="opponent_ai_clutch_message">You prevailed in a close position!</string>
+    <string name="opponent_ai_comeback_title">Comeback!</string>
+    <string name="opponent_ai_comeback_message">You came back from a position where the AI was clearly ahead!</string>
+
+</resources>

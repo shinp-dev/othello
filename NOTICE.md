@@ -19,7 +19,7 @@ This is not an official or endorsed Edax application.
 - Provenance and modifications: `third_party/edax/UPSTREAM.md`
 
 No Edax evaluation-weight data or opening book is distributed in this
-repository or in release APK/AAB artifacts. Those files remain user imports.
+repository or in release APK/AAB artifacts. Evaluation data is downloaded separately or imported locally. Opening books are user imports.
 
 ## Direct runtime dependencies
 
@@ -28,15 +28,6 @@ their own copyright and license notices:
 
 - AndroidX / Jetpack / Compose — Apache License 2.0
 - Kotlin, kotlinx.coroutines and kotlinx.serialization — Apache License 2.0
-- Ktor — Apache License 2.0
-- supabase-kt — MIT License
-- webrtc-sdk Android distribution — BSD 3-Clause License
-- OkHttp and transitive runtime dependencies — their published license terms
+- Coil 3 — Apache License 2.0
 - Apache Commons Compress 1.28.0 — Apache License 2.0
 - XZ for Java 1.10 — 0BSD License
-
-Apache-2.0, MIT and BSD-3-Clause components can be distributed in a GPLv3
-combined work while their notices and license terms remain applicable. The
-resolved artifact POMs and upstream repositories were checked for the pinned
-versions used by this build; no GPLv3-incompatible direct runtime dependency
-was found. This notice is a compliance record, not legal advice.

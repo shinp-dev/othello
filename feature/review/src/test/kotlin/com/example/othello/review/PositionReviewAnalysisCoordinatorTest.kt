@@ -16,7 +16,6 @@ import com.example.othello.game.Disc
 import com.example.othello.game.GameState
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
@@ -55,31 +54,44 @@ class PositionReviewAnalysisCoordinatorTest {
     }
 
     @Test
-    fun cacheRetains64EntriesAndEvictsLeastRecentlyUsedEntry() {
-        assertEquals(64, PositionReviewAnalysisCoordinator.DEFAULT_CACHE_CAPACITY)
-        val cache = PositionReviewAnalysisLruCache<Int, String>(64)
-        repeat(64) { cache[it] = "result-$it" }
+    fun cacheRetains64EntriesAndEvictsLeastRecentlyUsedEntry() = runBlocking {
+        val coordinator = PositionReviewAnalysisCoordinator()
+        val settings = settings()
+        val engine = CountingAnalysisEngine()
+        // Vary only the top row. The opening moves in the centre stay legal.
+        val positions = List(65) { index ->
+            val row = index.toString(2).padStart(8, '0').replace('0', '.').replace('1', 'B')
+            GameState(Board.fromRows(listOf(
+                row, "........", "........", "...WB...", "...BW...", "........", "........", "........",
+            )))
+        }
 
-        assertEquals(64, cache.size)
-        cache[64] = "result-64"
+        positions.take(64).forEach { resolve(coordinator, it, settings, engine) }
+        positions.take(64).forEach { assertIs<PositionReviewAnalysisStart.Cached>(coordinator.begin(it, settings)) }
 
-        assertEquals(64, cache.size)
-        assertFalse(cache.contains(0))
-        assertTrue(cache.contains(1))
-        assertTrue(cache.contains(64))
+        resolve(coordinator, positions.last(), settings, engine)
+        assertIs<PositionReviewAnalysisStart.Analyze>(coordinator.begin(positions.first(), settings))
+        positions.drop(1).forEach { assertIs<PositionReviewAnalysisStart.Cached>(coordinator.begin(it, settings)) }
     }
 
     @Test
-    fun recentlyAccessedOldEntrySurvivesLruEviction() {
-        val cache = PositionReviewAnalysisLruCache<Int, String>(64)
-        repeat(64) { cache[it] = "result-$it" }
+    fun recentlyAccessedOldEntrySurvivesLruEviction() = runBlocking<Unit> {
+        val coordinator = PositionReviewAnalysisCoordinator(cacheCapacity = 2)
+        val settings = settings()
+        val engine = CountingAnalysisEngine()
+        val initial = GameState()
+        val (first, second) = initial.legalMoves.take(2).map { move ->
+            GameState(initial.board.flipped(move, Disc.BLACK), Disc.WHITE)
+        }
+        resolve(coordinator, initial, settings, engine)
+        resolve(coordinator, first, settings, engine)
+        resolve(coordinator, initial, settings, engine)
+        resolve(coordinator, second, settings, engine)
 
-        assertEquals("result-0", cache[0])
-        cache[64] = "result-64"
-
-        assertTrue(cache.contains(0))
-        assertFalse(cache.contains(1))
-        assertTrue(cache.contains(64))
+        assertEquals(3, engine.analysisCount)
+        assertIs<PositionReviewAnalysisStart.Cached>(coordinator.begin(initial, settings))
+        assertIs<PositionReviewAnalysisStart.Analyze>(coordinator.begin(first, settings))
+        assertIs<PositionReviewAnalysisStart.Cached>(coordinator.begin(second, settings))
     }
 
     @Test
@@ -100,10 +112,10 @@ class PositionReviewAnalysisCoordinatorTest {
                 PositionReviewAnalysisCompletion.ACCEPTED,
                 coordinator.complete(request, state, base, resultFor(state)),
             )
-            assertEquals(1, coordinator.cachedEntryCount())
+            assertIs<PositionReviewAnalysisStart.Cached>(coordinator.begin(state, base))
 
             assertIs<PositionReviewAnalysisStart.Analyze>(coordinator.begin(state, changed))
-            assertEquals(0, coordinator.cachedEntryCount())
+            assertIs<PositionReviewAnalysisStart.Analyze>(coordinator.begin(state, base))
         }
     }
 
@@ -122,12 +134,12 @@ class PositionReviewAnalysisCoordinatorTest {
             PositionReviewAnalysisCompletion.STALE,
             coordinator.complete(initialRequest, current, settings, resultFor(initialRequest.state)),
         )
-        assertEquals(0, coordinator.cachedEntryCount())
         assertEquals(
             PositionReviewAnalysisCompletion.ACCEPTED,
             coordinator.complete(currentRequest, current, settings, resultFor(current)),
         )
         assertIs<PositionReviewAnalysisStart.Cached>(coordinator.begin(current, settings))
+        assertIs<PositionReviewAnalysisStart.Analyze>(coordinator.begin(initialRequest.state, settings))
     }
 
     @Test
@@ -168,11 +180,12 @@ class PositionReviewAnalysisCoordinatorTest {
             PositionReviewAnalysisCompletion.STALE,
             coordinator.complete(requestB, session.current, settings, resultFor(stateB)),
         )
-        assertEquals(0, coordinator.cachedEntryCount())
         assertEquals(
             PositionReviewAnalysisCompletion.ACCEPTED,
             coordinator.complete(latestA, session.current, settings, resultFor(stateA)),
         )
+        assertIs<PositionReviewAnalysisStart.Cached>(coordinator.begin(stateA, settings))
+        assertIs<PositionReviewAnalysisStart.Analyze>(coordinator.begin(stateB, settings))
     }
 
     @Test
@@ -187,7 +200,6 @@ class PositionReviewAnalysisCoordinatorTest {
             PositionReviewAnalysisCompletion.STALE,
             cancelledCoordinator.complete(cancelled, state, settings, resultFor(state)),
         )
-        assertEquals(0, cancelledCoordinator.cachedEntryCount())
         assertIs<PositionReviewAnalysisStart.Analyze>(cancelledCoordinator.begin(state, settings))
 
         val failedCoordinator = PositionReviewAnalysisCoordinator()
@@ -201,7 +213,6 @@ class PositionReviewAnalysisCoordinatorTest {
                 AnalysisResult(emptyList(), available = false, message = "failed"),
             ),
         )
-        assertEquals(0, failedCoordinator.cachedEntryCount())
         assertIs<PositionReviewAnalysisStart.Analyze>(failedCoordinator.begin(state, settings))
     }
 

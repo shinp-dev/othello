@@ -14,8 +14,16 @@ import java.util.LinkedHashMap
 class PositionReviewAnalysisCoordinator(
     cacheCapacity: Int = DEFAULT_CACHE_CAPACITY,
 ) {
+    init {
+        require(cacheCapacity > 0) { "cache capacity must be positive" }
+    }
+
     private val guard = AnalysisRequestGuard()
-    private val cache = PositionReviewAnalysisLruCache<PositionReviewAnalysisCacheKey, AnalysisResult>(cacheCapacity)
+    private val cache = object : LinkedHashMap<PositionReviewAnalysisCacheKey, AnalysisResult>(cacheCapacity, 0.75f, true) {
+        override fun removeEldestEntry(
+            eldest: MutableMap.MutableEntry<PositionReviewAnalysisCacheKey, AnalysisResult>?,
+        ): Boolean = size > cacheCapacity
+    }
     private var configuration: PositionReviewAnalysisConfiguration? = null
 
     @Synchronized
@@ -70,9 +78,6 @@ class PositionReviewAnalysisCoordinator(
         cache.clear()
         configuration = null
     }
-
-    @Synchronized
-    internal fun cachedEntryCount(): Int = cache.size
 
     private fun isCurrentLocked(
         request: PositionReviewAnalysisRequest,
@@ -147,31 +152,5 @@ internal data class PositionReviewAnalysisCacheKey(
             currentPlayer = state.currentPlayer,
             configuration = configuration,
         )
-    }
-}
-
-internal class PositionReviewAnalysisLruCache<K, V>(
-    private val capacity: Int,
-) {
-    init {
-        require(capacity > 0) { "cache capacity must be positive" }
-    }
-
-    private val entries = object : LinkedHashMap<K, V>(capacity, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, V>?): Boolean = size > capacity
-    }
-
-    val size: Int get() = entries.size
-
-    operator fun get(key: K): V? = entries[key]
-
-    operator fun set(key: K, value: V) {
-        entries[key] = value
-    }
-
-    fun contains(key: K): Boolean = entries.containsKey(key)
-
-    fun clear() {
-        entries.clear()
     }
 }

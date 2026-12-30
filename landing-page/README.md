@@ -2,19 +2,28 @@
 
 `landing-page/`は、ちゃんりば / CHANRIVAの公式LPとGoogle Play向け法務・アカウント導線の正本です。Cloudflare Worker `chanriva`として`https://chanriva.shinp-studio.com`へ配信します。
 
+アカウント不要版では、どうぶつ対局、リアルイベント、棋譜の検討を紹介します。トップには実機画面と混同しない紹介用の動物・盤面画像を使っています。紹介欄の3枚はアプリの画面を日本語で自動描画したものです。[素材の再生成と画面の確認手順](../store-assets/README.md)も参照してください。公開前に配布対象ビルド、Webの説明、現行版と旧版のデータの扱い、プライバシーポリシーの確認日を照合してください。
+
+## 掲載内容を更新するタイミング
+
+対戦相手は代表例だけを掲載し、開催日時やイベント一覧はアプリで案内します。LPは配信データを取得しません。対戦相手やイベントを追加するたびにLPを公開し直す必要はありません。
+
+掲載した動物の提供を終了するときや、画面・操作手順を変えるときは、紹介文と[ストア・LPの掲載画像](../store-assets/screenshots/README.md)を一緒に確認します。初回準備や評価データの扱いを変えるときは、トップと `/edax` の案内も確認します。
+
 ## 公開ルート
 
 - `/`: 製品LP
-- `/privacy`: プライバシーポリシー
-- `/account-deletion`: アプリを利用できないユーザー向けのWebアカウント削除受付
+- `/edax`: 対局・検討用の評価データの設定案内
+- `/privacy`: 現行版と旧版のプライバシーポリシー
+- `/account-deletion`: 旧版で登録したユーザー向けのWebアカウント削除受付
 - `/account-deletion/confirm`: Supabase Authの確認リンクからWeb削除リクエストを開始するページ
 - `/signup-complete`: Supabase Authのメール確認完了案内
 - `/reset-password`: Supabase Authの再設定リンクから新しいパスワードを設定するページ
-- `/api/account-deletion/start`: 同一originの削除受付API。既存Supabase Email/Password Authで本人確認し、Androidと同じ`request_account_deletion()` RPCを呼ぶ
+- `/api/account-deletion/start`: 同一originの削除受付API。既存Supabase Email/Password Authで本人確認し、旧版のAndroidアプリと同じ`request_account_deletion()` RPCを呼ぶ
 - `/api/account-deletion/email/start`: パスワードを使えないユーザーへSupabase Authの確認リンクを送るAPI。新規アカウントは作らない
-- `/api/account-deletion/email/confirm`: 確認リンクのaccess tokenでAndroidと同じ`request_account_deletion()` RPCを呼ぶAPI
+- `/api/account-deletion/email/confirm`: 確認リンクのaccess tokenで旧版のAndroidアプリと同じ`request_account_deletion()` RPCを呼ぶAPI
 - `/api/password-reset/complete`: 再設定リンクのaccess tokenでSupabase Authのパスワードを更新する同一origin API
-- `/api/app-config`: Android起動ゲート向けの公開read-only設定API。`android_min_version_code`を返し、Supabaseへ問い合わせない
+- `/api/app-config`: 旧版のAndroid起動ゲート向けの公開read-only設定API。`android_min_version_code`を返し、Supabaseへ問い合わせない
 
 Web削除APIはservice-role keyを持ちません。パスワードやaccess tokenを保存・ログ出力せず、実削除は`cloudflare-admin`の信頼済みWorkerが行います。`SUPABASE_ANON_KEY`はCloudflare runtime設定から渡し、tracked fileへ値を記録しません。
 
@@ -32,6 +41,7 @@ Web削除APIはservice-role keyを持ちません。パスワードやaccess tok
 npm.cmd ci
 npm.cmd test
 npm.cmd run lint
+npm.cmd run typecheck
 npm.cmd run build
 ```
 

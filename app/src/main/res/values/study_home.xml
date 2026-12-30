@@ -1,0 +1,8 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="study_home_title">Play and study</string>
+    <string name="study_two_player_hint">Take turns on one device</string>
+    <string name="study_records_hint">Revisit saved games and variations</string>
+    <string name="study_position_hint">Set up a board by hand or from an image</string>
+    <string name="study_theory_hint">Compare moves and explore lines of play</string>
+    <string name="study_more_hint">Language, app info and more</string>
+</resources>

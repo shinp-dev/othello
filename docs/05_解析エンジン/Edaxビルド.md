@@ -25,7 +25,7 @@ $env:JAVA_HOME='C:\Program Files\Android\Android Studio\jbr'
 ./gradlew :app:assembleDebug
 ```
 
-リリースビルドには、実際のCHANRIVA本番Supabase URLとanonキーが必要です。値がない、プレースホルダー、HTTP、不正形式、別プロジェクトのいずれかであれば、リリースバリアントのパッケージ作成前に失敗します。値はGit管理外の`local.properties`または環境変数だけから設定します。その後、`assembleRelease`と`bundleRelease`を実行し、続けて`scripts/check-release-contents.ps1`を実行します。デバッグビルドと単体テストには本番の認証情報は不要です。
+アカウント不要版の Android ビルドに Supabase の設定は不要です。署名、APK と AAB の生成、リリース内容の検査は[リリース手順](../release.md)に従ってください。
 
 Android Gradle Pluginは、SDKライセンスの承認後に固定バージョンのNDK / CMakeをインストールします。端末固有の`ndkPath`を追跡対象ファイルへ追加しないでください。
 
@@ -35,7 +35,9 @@ CMakeは、固定した上流ソースと小さなAndroidブリッジを`arm64-v
 
 `eval.dat`もOpening Bookもビルド入力ではありません。`src/main/assets`、`src/main/res`、`jniLibs`、`third_party`、リリースアーカイブのいずれにも入れてはいけません。インストルメンテーションテストは、テストアプリのキャッシュへ重みがすべて0の合成評価ファイルを実行時に作ります。本番成果物にはパッケージしません。
 
-利用者は、正当に取得したEdax互換ファイルをAndroidのStorage Access Framework（SAF）から取り込みます。アプリは非公開ストレージへコピーし、名前、サイズ、取り込み時刻、SHA-256を記録してネイティブブリッジで検証します。広範なストレージ権限は要求しません。
+標準評価データは初回起動時に Edax の公式配布元から取得して端末内で展開・検証し、次回から再利用します。動物対戦と結果画面からのレビューは標準データを使います。
+
+「深く楽しむ → 共通設定」から、検討用に手元の Edax 互換ファイルを Android の Storage Access Framework（SAF）で取り込めます。アプリは非公開ストレージへコピーし、名前、サイズ、取り込み時刻、SHA-256 を記録してネイティブブリッジで検証します。広範なストレージ権限は要求しません。
 
 ## 公開成果物に対応するソース
 

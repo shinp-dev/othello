@@ -1,0 +1,3 @@
+<resources>
+    <string name="theory_session_load_failed">前回の探求を読み込めませんでした。保存データは残っています。もう一度お試しください。</string>
+</resources>

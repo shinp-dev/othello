@@ -143,7 +143,8 @@ class PositionReviewTest {
             }
         }
 
-        session.analyze(engine)
+        val start = PositionReviewAnalysisCoordinator().begin(session.current, AnalysisSettings())
+        assertIs<PositionReviewAnalysisStart.Analyze>(start).request.execute(engine)
 
         assertEquals(state, received?.state)
     }

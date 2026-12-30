@@ -3,7 +3,7 @@ package com.example.othello.analysis.edax
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.example.othello.analysis.api.StandardEvaluationAsset
+import com.example.othello.analysis.api.OfficialEvaluationAsset
 import com.example.othello.game.GameState
 import com.example.othello.game.GameStatus
 import com.example.othello.game.MoveOutcome
@@ -25,8 +25,8 @@ class EdaxLevelOneStressTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val eval = File(context.cacheDir, "stress-synthetic-eval.dat")
         writeSyntheticEvaluationData(eval)
-        val asset = StandardEvaluationAsset(eval.absolutePath, eval.name)
-        val provider = ProductionStandardCandidateProvider()
+        val asset = OfficialEvaluationAsset(eval.absolutePath, eval.name)
+        val provider = ProductionOpponentCandidateProvider()
         var analyzed = 0
 
         for (seed in 0 until 100_000) {

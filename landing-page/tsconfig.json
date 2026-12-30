@@ -19,6 +19,7 @@
   },
   "include": [
     "next-env.d.ts",
+    ".wrangler/runtime.d.ts",
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",

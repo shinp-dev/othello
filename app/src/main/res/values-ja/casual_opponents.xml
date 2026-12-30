@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+
+
+    <string name="opponent_ai_clutch_title">激戦勝利！</string>
+    <string name="opponent_ai_clutch_message">難しい局面を乗り越えました！</string>
+    <string name="opponent_ai_comeback_title">大逆転！</string>
+    <string name="opponent_ai_comeback_message">AI優勢の局面から勝ち切った！</string>
+
+</resources>

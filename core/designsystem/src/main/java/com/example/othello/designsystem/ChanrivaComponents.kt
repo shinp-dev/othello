@@ -47,7 +47,7 @@ fun ChanrivaScreenHeader(
             Spacer(Modifier.weight(1f))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(width = 2.dp, height = 22.dp).background(ChanrivaColors.accent))
+            Box(Modifier.size(width = 2.dp, height = 22.dp).background(MaterialTheme.colorScheme.primary))
             Spacer(Modifier.size(ChanrivaSpacing.control))
             Text(title, style = MaterialTheme.typography.titleLarge)
         }
@@ -72,7 +72,7 @@ fun ChanrivaNavigationRow(
                 .heightIn(min = 56.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(
-                    if (emphasized) ChanrivaColors.accentSoft.copy(alpha = 0.48f)
+                    if (emphasized) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.48f)
                     else Color.Transparent,
                 )
                 .semantics { role = Role.Button }
@@ -106,7 +106,7 @@ fun ChanrivaNavigationRow(
             Text(
                 "›",
                 style = MaterialTheme.typography.titleLarge,
-                color = if (enabled) ChanrivaColors.accent else ChanrivaColors.textDisabled,
+                color = if (enabled) MaterialTheme.colorScheme.primary else ChanrivaColors.textDisabled,
             )
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -123,7 +123,7 @@ private fun NavigationRowTitle(
 ) {
     val titleColor = when {
         !enabled -> ChanrivaColors.textDisabled
-        emphasized -> ChanrivaColors.accent
+        emphasized -> MaterialTheme.colorScheme.primary
         else -> MaterialTheme.colorScheme.onSurface
     }
     FlowRow(
@@ -139,10 +139,10 @@ private fun NavigationRowTitle(
             Text(
                 text = it,
                 modifier = Modifier
-                    .border(1.dp, ChanrivaColors.accent, RoundedCornerShape(999.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(999.dp))
                     .padding(horizontal = 6.dp, vertical = 2.dp),
                 style = MaterialTheme.typography.labelSmall,
-                color = if (enabled) ChanrivaColors.accent else ChanrivaColors.textDisabled,
+                color = if (enabled) MaterialTheme.colorScheme.primary else ChanrivaColors.textDisabled,
             )
         }
     }

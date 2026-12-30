@@ -1,144 +1,137 @@
+/* eslint-disable @next/next/no-img-element -- Static, locally optimized assets served directly by the Worker. */
+const opponents = [
+  ["chick", "ひよこ"], ["rabbit", "うさぎ"], ["koala", "コアラ"], ["elephant", "ぞう"],
+];
+
+function Download() {
+  return (
+    <a className="download" href="https://play.google.com/store/apps/details?id=com.shinpstudio.chanriva">
+      Google Play で入手
+      <svg aria-hidden="true" width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 16 16 4M5 4h11v11" />
+      </svg>
+    </a>
+  );
+}
+
 export default function Home() {
   return (
-    <main>
-      <header className="site-header">
+    <>
+      <header className="wrap site-header" id="top">
         <a className="brand" href="#top" aria-label="ちゃんりば トップへ">
-          <img src="/images/app-icon.png" alt="" width="42" height="42" />
-          <span><b>ちゃんりば</b><small>CHANRIVA</small></span>
+          <img src="/images/brand.png" alt="" width="48" height="48" />
+          <span>ちゃんりば<small>CHANRIVA</small></span>
         </a>
         <nav aria-label="メインナビゲーション">
-          <a href="#play-to-review">対局と検討</a>
-          <a href="#deep-research">深く研究する</a>
-          <a className="nav-cta" href="#start">始める</a>
+          <a href="#play">どうぶつ対局</a>
+          <a href="#events">リアルイベント</a>
+          <a href="#review">棋譜の検討</a>
+          <a className="nav-start" href="#start">はじめ方</a>
         </nav>
       </header>
 
-      <section className="hero" id="top" aria-labelledby="hero-title">
-        <div className="hero-media" aria-hidden="true"><img src="/images/hero-key-visual.png" alt="" width="877" height="493" /></div>
-        <div className="hero-copy">
-          <p className="eyebrow"><span className="eyebrow-line" /> ちゃんとリバーシ</p>
-          <h1 id="hero-title">対局を、<br /><em>もっと深く。</em></h1>
-          <p className="hero-lead">対局して終わりではなく、<br />振り返って、試して、次の一局へ。</p>
-          <p className="hero-body">対局 → 検討 → 次の対局。ちゃんりばは、一局ごとの気づきを次の一手につなげます。</p>
-          <a className="button button-primary" href="https://play.google.com/store/apps/details?id=com.shinpstudio.chanriva">Google Playで入手 <span aria-hidden="true">↗</span></a>
-          <p className="hero-note">解析にはEdaxを使用しています。</p>
-        </div>
-        <div className="hero-mark" aria-hidden="true">C<span>/</span>R</div>
-      </section>
-
-      <a className="hero-special-link" href="#deep-research">
-        <span>対戦と盤面検討だけじゃない。</span>
-        <strong>ちゃんりば独自の機能を見る <span aria-hidden="true">→</span></strong>
-      </a>
-
-      <section className="experience section" id="play-to-review" aria-labelledby="experience-title">
-        <div className="section-kicker"><span>01</span><i /> PLAY → REVIEW</div>
-        <div className="experience-heading">
-          <h2 id="experience-title">対局から、<br /><em>そのまま検討へ。</em></h2>
-          <p className="experience-intro">オンライン対局、AI対局、1台の端末を使ったふたり対局に対応しています。対局した棋譜は保存され、終局後はそのまま一手ずつ振り返れます。</p>
-        </div>
-
-        <div className="experience-grid">
-          <div className="experience-copy">
-            <p>評価値や候補手を確認しながら、どこで形勢が動いたのか、他にどんな手があったのか、その先がどう進むのかを調べられます。</p>
-            <p>対局した棋譜だけでなく、気になった任意の盤面から検討を始めることもできます。</p>
+      <main>
+        <section className="hero" aria-labelledby="headline">
+          <div className="wrap hero-layout">
+            <div className="intro">
+              <p className="eyebrow">Android 向けリバーシアプリ</p>
+              <h1 id="headline">どうぶつと、<br /><span>リバーシ。</span></h1>
+            </div>
+            <img className="hero-art" src="/images/forest-game.webp" alt="緑のリバーシ盤を挟んで向き合うひよこと、うさぎ" width="680" height="540" fetchPriority="high" />
+            <div className="hero-body">
+              <p>ひよこと腕試し。友だちとは1台で。<br />迷った一手は、あとでじっくり検討。</p>
+              <Download />
+              <small>このページではアカウント不要版を紹介しています。Google Play の配信状況によっては、ログインが必要な旧版が表示されます。</small>
+            </div>
           </div>
-          <ul className="experience-list">
-            <li><strong>棋譜を一手ずつ振り返る</strong><span>対局後の局面を、評価値と候補手と一緒に確認。</span></li>
-            <li><strong>任意盤面を取り込む</strong><span>JSONで石の配置と手番を確認・修正して検討へ。</span></li>
-            <li><strong>全合法手を比較する</strong><span>その局面にある合法手ごとのEdax評価を比べられます。</span></li>
+        </section>
+
+        <section className="wrap play" id="play" aria-labelledby="play-title">
+          <div>
+            <p className="eyebrow">どうぶつ対局</p>
+            <h2 id="play-title">今日は、だれと打つ？</h2>
+            <p>まずはひよこと一局。慣れてきたら、強さや打ち方の違う相手にも挑戦してみましょう。</p>
+            <p>ふたり対局では、1台のスマホを交互に使います。</p>
+          </div>
+          <ul className="portraits" aria-label="対戦相手の例">
+            {opponents.map(([id, name]) => (
+              <li key={id}>
+                <img src={`/images/${id}.webp`} alt="" width="380" height="508" loading="lazy" />
+                {name}
+              </li>
+            ))}
           </ul>
+        </section>
+
+        <div className="wrap more">
+          <section id="events" aria-labelledby="events-title">
+            <svg className="symbol" aria-hidden="true" viewBox="0 0 48 48">
+              <rect x="4" y="9" width="33" height="31" rx="5" />
+              <path d="M4 18h33M12 5v8M28 5v8M12 25h4M12 32h4" />
+              <path d="M34 44s10-10 10-16a10 10 0 1 0-20 0c0 6 10 16 10 16Z" fill="#ffcc67" />
+              <circle cx="34" cy="28" r="3.5" fill="white" />
+            </svg>
+            <p className="eyebrow">リアルイベント</p>
+            <h2 id="events-title">近くの対局を探す</h2>
+            <p>地域の大会や体験会を一覧でチェック。開催日や会場から気になるイベントを見つけたら、外部リンクから主催者の案内へ。</p>
+            <p>最新の開催情報と申し込み方法は、リンク先でご確認ください。アプリ内での参加受付はありません。</p>
+          </section>
+
+          <section id="review" aria-labelledby="review-title">
+            <svg className="symbol" aria-hidden="true" viewBox="0 0 48 48">
+              <rect x="4" y="4" width="34" height="34" rx="5" />
+              <path d="M4 21h34M21 4v34" />
+              <circle cx="12.5" cy="12.5" r="5" fill="#243b30" />
+              <circle cx="29.5" cy="12.5" r="5" fill="white" />
+              <circle cx="12.5" cy="29.5" r="5" fill="white" />
+              <path d="M36 36l8 8" strokeWidth="5" />
+              <circle cx="30" cy="30" r="10" fill="#c2ead1" />
+              <circle cx="30" cy="30" r="6" fill="#243b30" />
+            </svg>
+            <p className="eyebrow">棋譜の検討</p>
+            <h2 id="review-title">あの手を変えたら？</h2>
+            <p>動物との対局を終えたら「この対局を振り返る」へ。Edaxの評価値で候補手を比較し、実戦と違う手を打って、その先の変化を試せます。</p>
+            <p>盤面だけを正方形に切り抜いた画像からも、端末内で石の配置を読み取れます。配置と手番を確認し、必要な箇所を直してから検討へ。</p>
+          </section>
         </div>
 
-        <div className="supporting-screens match-review-screens" aria-label="対局から対局後の検討へ">
-          <figure className="supporting-screen">
-            <img src="/images/screen-match.webp" alt="ちゃんりばの対局画面" loading="lazy" decoding="async" width="691" height="1536" />
-            <figcaption>対局</figcaption>
-          </figure>
-          <figure className="supporting-screen">
-            <img src="/images/screen-review.webp" alt="評価値や候補手を確認する対局後の検討画面" loading="lazy" decoding="async" width="691" height="1536" />
-            <figcaption>対局後の検討</figcaption>
-          </figure>
-        </div>
-
-      </section>
-
-      <section className="front-closure section" id="start" aria-labelledby="start-title">
-        <div className="section-kicker"><span>02</span><i /> NEXT GAME</div>
-        <h2 id="start-title">その一局を、<br /><em>次の一手へ。</em></h2>
-        <div className="closure-copy"><p>対局する。</p><p>振り返る。</p><p>気になった局面を試す。</p><p>そして、もう一度対局する。</p></div>
-        <p className="closure-lead">ちゃんりばは、一局ごとの気づきを次の対局につなげます。</p>
-        <a className="button button-primary" href="https://play.google.com/store/apps/details?id=com.shinpstudio.chanriva">Google Playで入手 <span aria-hidden="true">↗</span></a>
-        <small>Android向けにGoogle Playで公開中です。</small>
-      </section>
-
-      <section className="deep-research-intro" id="deep-research" aria-labelledby="deep-research-title">
-        <div className="deep-research-intro-inner">
-          <p className="deep-label">03 / ADVANCED RESEARCH</p>
-          <h2 id="deep-research-title">さらに深く<br />研究する。</h2>
-          <p>対局と検討だけでなく、局面を別の視点から考えたり、実際のプレイヤーの打ち方と比べたり。ちゃんりばには、もう一歩深く研究するための機能もあります。</p>
-        </div>
-      </section>
-
-      <section className="board-research section" aria-labelledby="board-research-title">
-        <div className="section-kicker"><span>04</span><i /> POSITION RESEARCH</div>
-        <div className="board-research-heading">
-          <h2 id="board-research-title">目の前のオセロ盤を、<br /><em>そのまま検討へ。</em></h2>
-          <p>大会や対面対局で気になった局面を、その場で撮影。アプリ内から専用プロンプトをコピーし、盤面画像と一緒に外部AIサービスへ渡します。</p>
-        </div>
-        <div className="board-research-grid">
-          <p>外部AIがちゃんりば形式のJSONを生成。返されたJSONをちゃんりばへ貼り付け、石の配置と手番を確認・修正すれば、その局面からすぐに検討を始められます。</p>
-          <p>目の前の実物の盤面を、そのまま研究へ。全合法手のEdax評価を比較しながら、気になった一局を深掘りできます。</p>
-        </div>
-        <figure className="supporting-screen single-supporting-screen">
-          <img src="/images/screen-position-import.webp" alt="JSONから読み込んだ盤面の石の配置と手番を確認する画面" loading="lazy" decoding="async" width="691" height="1536" />
-          <figcaption>取り込んだ盤面を確認して、検討へ</figcaption>
-        </figure>
-        <p className="board-research-note">画像の読み取りとJSON化は外部AIサービス側で行います。ちゃんりばは、受け取った盤面から検討を行います。</p>
-      </section>
-
-      <section className="research-section section" aria-labelledby="theory-title">
-        <div className="research-heading">
-          <div className="section-kicker"><span>05</span><i /> THEORY EXPLORATION</div>
-          <h2 id="theory-title">評価値の先を<br /><em>考える。</em></h2>
-          <p>「なぜこの手なのか。」理論探求では、棋譜を順番に振り返るレビューとは別に、局面を自由に掘り下げられます。</p>
-        </div>
-        <div className="research-grid">
-          <div className="research-copy">
-            <p>各合法手について上段にEdax評価、下段に盤面由来の理論指標を同時に表示。評価値と別の数値を見比べながら、自分がどんな特徴の手を選びやすいかを知るための材料にできます。</p>
-            <p>指標単体で最善手を決めるものではありません。いつもの考え方とは違う視点を持ち、局面の傾向を探るための機能です。</p>
+        <section className="wrap app-gallery" aria-labelledby="gallery-title">
+          <p className="eyebrow">アプリの画面</p>
+          <h2 id="gallery-title">一局のあとも、楽しめる。</h2>
+          <div className="shots">
+            <figure>
+              <img src="/images/photobook.webp" width="540" height="1140" loading="lazy" alt="フォトブックでひよこを選んだ画面" />
+              <figcaption>動物を選んで対局</figcaption>
+            </figure>
+            <figure>
+              <img src="/images/human.webp" width="540" height="1140" loading="lazy" alt="ふたりで対局する盤面と黒の着手候補" />
+              <figcaption>1台でふたり対局</figcaption>
+            </figure>
+            <figure>
+              <img src="/images/review.webp" width="540" height="1140" loading="lazy" alt="うさぎとの対局を振り返り、候補手の評価値を比べる画面" />
+              <figcaption>気になる一手を検討</figcaption>
+            </figure>
           </div>
-          <div className="research-metrics" aria-label="現在扱う理論指標">
-            <strong>現在扱う理論指標</strong>
-            <ul>
-              <li>開放度</li>
-              <li>相手モビリティ</li>
-              <li>フロンティア石数</li>
-              <li>潜在モビリティ</li>
-            </ul>
+        </section>
+
+        <section className="start" id="start" aria-labelledby="start-title">
+          <div className="wrap start-layout">
+            <div>
+              <h2 id="start-title">最初の一局の前に</h2>
+              <p>初回起動時に、対戦相手とイベント情報、対局や解析に使う標準の評価データをまとめて準備します。準備が済めばオフラインでも対局や検討を楽しめます。初回のダウンロードや情報の更新、外部サイトの閲覧には通信が必要です。</p>
+              <a className="guide" href="/edax">解析用データの設定方法を見る →</a>
+            </div>
+            <Download />
           </div>
-        </div>
-        <figure className="supporting-screen single-supporting-screen">
-          <img src="/images/screen-theory.webp" alt="Edax評価と理論指標を同時に確認する理論探求画面" loading="lazy" decoding="async" width="691" height="1536" />
-          <figcaption>評価値と盤面の特徴を同時に見る</figcaption>
-        </figure>
-        <p className="research-note">解析済み局面の結果は効率よく再利用でき、前の局面へ戻ったときも研究を続けやすくしています。</p>
-      </section>
-
-      <section className="human-analysis section" aria-labelledby="human-analysis-title">
-        <div className="section-kicker"><span>06</span><i /> HUMAN PLAY</div>
-        <h2 id="human-analysis-title">AIだけでなく、<br /><em>人の打ち方を見る。</em></h2>
-        <div className="human-analysis-grid">
-          <p>実際の対局データから、どの進行がよく選ばれているか、どの手がよく打たれているか、その先でどんな結果になっているかを研究できます。</p>
-          <p>AIの最善手だけではなく、人間が実際に選ぶ手も見る。データが蓄積した後は、レート帯別の着手傾向や進行比較にも対応予定です。</p>
-        </div>
-        <figure className="supporting-screen single-supporting-screen">
-          <img src="/images/screen-trend-analysis.webp" alt="実際のプレイヤーの着手傾向と結果傾向を確認する分析画面" loading="lazy" decoding="async" width="691" height="1536" />
-          <figcaption>人の着手傾向と結果を見る</figcaption>
-        </figure>
-      </section>
-
-      <footer className="site-footer"><div className="footer-brand"><img src="/images/app-icon.png" alt="" width="48" height="48" /><div><b>ちゃんりば</b><small>CHANRIVA</small></div></div><div className="footer-meta"><span>ちゃんとリバーシ</span><span>Shinp Studio</span></div><div className="footer-legal"><a href="/privacy">Privacy</a><a href="/account-deletion">Account deletion</a><span>© Shinp Studio</span></div></footer>
-    </main>
+        </section>
+      </main>
+      <footer className="wrap site-footer">
+        <a href="#top">ちゃんりば</a>
+        <a href="/privacy">プライバシーポリシー</a>
+        <a href="/account-deletion">旧アカウントの削除</a>
+        <a href="mailto:shinpstudio@gmail.com">お問い合わせ</a>
+        <span>© Shinp Studio</span>
+      </footer>
+    </>
   );
 }

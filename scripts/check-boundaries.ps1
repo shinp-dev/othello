@@ -24,21 +24,10 @@ $theoryViolations = $theorySources | Select-String -Pattern 'analysis\.edax|Nati
 if ($theoryViolations) { $theoryViolations | ForEach-Object { Write-Error "feature:theory crossed a review or implementation boundary: $_" }; exit 1 }
 $theoryBuild = Get-Content 'feature/theory/build.gradle.kts' -Raw
 if ($theoryBuild -match 'analysis:edax|feature:review' -or $theoryBuild -notmatch 'analysis:api') { Write-Error 'feature:theory must depend on analysis:api directly and remain independent from review/edax implementations'; exit 1 }
-$allSources = Get-ChildItem -Path . -Recurse -File -Include *.kt,*.java -ErrorAction SilentlyContinue |
-    Where-Object { $_.FullName -notmatch '[\\/]data[\\/]supabase[\\/]src[\\/]' -and $_.FullName -notmatch '[\\/]transport[\\/]webrtc[\\/]src[\\/]' -and $_.FullName -notmatch '[\\/]build[\\/]' }
-$supabaseLeaks = $allSources | Select-String -Pattern 'io\.github\.jan\.supabase' -CaseSensitive
-if ($supabaseLeaks) { $supabaseLeaks | ForEach-Object { Write-Error "Supabase SDK leaked outside data:supabase: $_" }; exit 1 }
-$webrtcLeaks = $allSources | Select-String -Pattern 'org\.webrtc' -CaseSensitive
-if ($webrtcLeaks) { $webrtcLeaks | ForEach-Object { Write-Error "Retired WebRTC SDK must not be imported: $_" }; exit 1 }
-$supabaseBuild = Get-Content 'data/supabase/build.gradle.kts' -Raw
-if ($supabaseBuild -match '(?m)^\s*api\((platform\(|"io\.github\.jan\.supabase|"io\.ktor)') {
-    Write-Error 'Supabase SDK and Ktor dependencies must remain implementation-only'; exit 1
-}
-$supabaseSource = Get-Content 'data/supabase/src/main/kotlin/com/example/othello/data/supabase/SupabaseContracts.kt' -Raw
-$retiredRpc = $supabaseSource | Select-String -Pattern '"(enqueue_or_match(?:_v2)?|claim_active_match_v2|publish_match_signal_v2|get_research_participation_status|set_research_participation|get_research_position|game_records)"'
-if ($retiredRpc) {
-    Write-Error 'Retired online game, online record, and research endpoints must not be called by Android'; exit 1
-}
+$allSources = Get-ChildItem -Path 'app/src','core','feature','analysis' -Recurse -File -Include *.kt,*.java,build.gradle.kts |
+    Where-Object { $_.FullName -notmatch '[\\/]build[\\/]' }
+$leaks = $allSources | Select-String -Pattern 'io\.github\.jan\.supabase|org\.webrtc|com\.google\.android\.gms\.auth|io\.ktor\.client'
+if ($leaks) { $leaks | ForEach-Object { Write-Error "Retired SDK in the Android app: $_" }; exit 1 }
 $designSystemBuild = Get-Content 'core/designsystem/build.gradle.kts' -Raw
 if ($designSystemBuild -notmatch 'org\.jetbrains\.kotlin\.plugin\.compose') {
     Write-Error 'core:designsystem must apply the Compose compiler plugin to keep its composable ABI compatible'; exit 1

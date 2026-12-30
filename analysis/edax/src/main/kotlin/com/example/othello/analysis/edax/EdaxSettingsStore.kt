@@ -3,31 +3,13 @@ package com.example.othello.analysis.edax
 import android.content.Context
 import android.content.SharedPreferences
 
-data class AiMatchSettings(
-    val level: Int = DEFAULT_LEVEL,
-    val moveTimeMs: Int = DEFAULT_MOVE_TIME_MS,
-) {
-    init {
-        require(level in MIN_LEVEL..MAX_LEVEL) { "AI match level must be in 1..8" }
-        require(moveTimeMs.isSupportedAnalysisTime()) { "AI match move time is unsupported" }
-    }
-
-    companion object {
-        const val DEFAULT_LEVEL = 1
-        const val MIN_LEVEL = 1
-        const val MAX_LEVEL = 8
-        const val DEFAULT_MOVE_TIME_MS = 2_000
-    }
-}
-
 data class ReviewAnalysisSettings(
     val level: Int = DEFAULT_LEVEL,
     val timePerCandidateMs: Int = DEFAULT_TIME_PER_CANDIDATE_MS,
     val highLoadAnalysisEnabled: Boolean = false,
 ) {
     init {
-        val maximumLevel = if (highLoadAnalysisEnabled) HIGH_LOAD_MAX_LEVEL else NORMAL_MAX_LEVEL
-        require(level in MIN_LEVEL..maximumLevel) { "review level is inconsistent with high-load setting" }
+        require(level in MIN_LEVEL..maximumLevel(highLoadAnalysisEnabled)) { "review level is inconsistent with high-load setting" }
         require(timePerCandidateMs.isSupportedAnalysisTime()) { "review analysis time is unsupported" }
     }
 
@@ -37,6 +19,9 @@ data class ReviewAnalysisSettings(
         const val NORMAL_MAX_LEVEL = 8
         const val HIGH_LOAD_MAX_LEVEL = 18
         const val DEFAULT_TIME_PER_CANDIDATE_MS = 2_000
+
+        fun maximumLevel(highLoadAnalysisEnabled: Boolean): Int =
+            if (highLoadAnalysisEnabled) HIGH_LOAD_MAX_LEVEL else NORMAL_MAX_LEVEL
     }
 }
 
@@ -50,23 +35,9 @@ class EdaxSettingsStore internal constructor(
         ),
     )
 
-    fun aiMatchSettings(): AiMatchSettings {
-        val level = preferences.getInt(KEY_AI_MATCH_LEVEL, AiMatchSettings.DEFAULT_LEVEL)
-            .coerceIn(AiMatchSettings.MIN_LEVEL, AiMatchSettings.MAX_LEVEL)
-        val moveTimeMs = preferences.getInt(KEY_AI_MATCH_MOVE_TIME_MS, AiMatchSettings.DEFAULT_MOVE_TIME_MS)
-            .sanitizedAnalysisTime(AiMatchSettings.DEFAULT_MOVE_TIME_MS)
-        preferences.correctInt(KEY_AI_MATCH_LEVEL, level)
-        preferences.correctInt(KEY_AI_MATCH_MOVE_TIME_MS, moveTimeMs)
-        return AiMatchSettings(level, moveTimeMs)
-    }
-
     fun reviewAnalysisSettings(): ReviewAnalysisSettings {
         val highLoadEnabled = preferences.getBoolean(KEY_HIGH_LOAD_ANALYSIS_ENABLED, false)
-        val maximumLevel = if (highLoadEnabled) {
-            ReviewAnalysisSettings.HIGH_LOAD_MAX_LEVEL
-        } else {
-            ReviewAnalysisSettings.NORMAL_MAX_LEVEL
-        }
+        val maximumLevel = ReviewAnalysisSettings.maximumLevel(highLoadEnabled)
         val level = preferences.getInt(KEY_REVIEW_ANALYSIS_LEVEL, ReviewAnalysisSettings.DEFAULT_LEVEL)
             .coerceIn(ReviewAnalysisSettings.MIN_LEVEL, maximumLevel)
         val timePerCandidateMs = preferences.getInt(
@@ -78,22 +49,9 @@ class EdaxSettingsStore internal constructor(
         return ReviewAnalysisSettings(level, timePerCandidateMs, highLoadEnabled)
     }
 
-    fun setAiMatchLevel(level: Int) {
-        require(level in AiMatchSettings.MIN_LEVEL..AiMatchSettings.MAX_LEVEL)
-        preferences.putInt(KEY_AI_MATCH_LEVEL, level)
-    }
-
-    fun setAiMatchMoveTimeMs(moveTimeMs: Int) {
-        require(moveTimeMs.isSupportedAnalysisTime())
-        preferences.putInt(KEY_AI_MATCH_MOVE_TIME_MS, moveTimeMs)
-    }
-
     fun setReviewAnalysisLevel(level: Int) {
-        val maximumLevel = if (preferences.getBoolean(KEY_HIGH_LOAD_ANALYSIS_ENABLED, false)) {
-            ReviewAnalysisSettings.HIGH_LOAD_MAX_LEVEL
-        } else {
-            ReviewAnalysisSettings.NORMAL_MAX_LEVEL
-        }
+        val highLoadEnabled = preferences.getBoolean(KEY_HIGH_LOAD_ANALYSIS_ENABLED, false)
+        val maximumLevel = ReviewAnalysisSettings.maximumLevel(highLoadEnabled)
         require(level in ReviewAnalysisSettings.MIN_LEVEL..maximumLevel)
         preferences.putInt(KEY_REVIEW_ANALYSIS_LEVEL, level)
     }
@@ -117,8 +75,6 @@ class EdaxSettingsStore internal constructor(
         const val MAX_ANALYSIS_TIME_MS = 10_000
         const val ANALYSIS_TIME_STEP_MS = 500
 
-        internal const val KEY_AI_MATCH_LEVEL = "ai_match_level"
-        internal const val KEY_AI_MATCH_MOVE_TIME_MS = "ai_match_move_time_ms"
         internal const val KEY_REVIEW_ANALYSIS_LEVEL = "review_analysis_level"
         internal const val KEY_REVIEW_ANALYSIS_TIME_PER_CANDIDATE_MS = "review_analysis_time_per_candidate_ms"
         internal const val KEY_HIGH_LOAD_ANALYSIS_ENABLED = "high_load_analysis_enabled"
