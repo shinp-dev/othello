@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="real_event_empty">No upcoming events are listed right now.</string>
+    <string name="real_event_link_failed">Couldn’t open the link. Check that a browser is installed.</string>
+    <string name="real_event_source">Open event information</string>
+    <string name="real_event_retrieved_date">Information retrieved: %1$s</string>
+    <string name="real_event_discovered_title">Events found by Chanriva</string>
+    <string name="real_event_discovered_supporting">Tournaments, meetups, and hands-on Othello events</string>
+    <string name="real_event_summary">Across %1$d prefectures · %2$d events</string>
+    <string name="real_event_more">See all %1$d events</string>
+    <string name="real_event_less">Show fewer events</string>
+    <string name="real_event_official_title">Find Japan Othello Association tournaments</string>
+    <string name="real_event_official_supporting">Choose a region to check official tournaments and meetups on the association website.</string>
+    <string name="real_event_block_hokkaido">Hokkaido</string>
+    <string name="real_event_block_tohoku">Tohoku</string>
+    <string name="real_event_block_kita_kantou">North Kanto</string>
+    <string name="real_event_block_higashi_kantou">East Kanto</string>
+    <string name="real_event_block_ibaraki">Ibaraki</string>
+    <string name="real_event_block_tokyo">Tokyo</string>
+    <string name="real_event_block_kanagawa">Kanagawa</string>
+    <string name="real_event_block_niigata">Niigata</string>
+    <string name="real_event_block_tokai">Tokai</string>
+    <string name="real_event_block_chubu">Chubu</string>
+    <string name="real_event_block_hokuriku">Hokuriku</string>
+    <string name="real_event_block_kinki">Kinki</string>
+    <string name="real_event_block_hyogo">Hyogo</string>
+    <string name="real_event_block_chushikoku">Chugoku/Shikoku</string>
+    <string name="real_event_block_kyushu">Kyushu</string>
+</resources>

@@ -11,7 +11,6 @@ class EdaxSettingsStoreTest {
     fun defaultsArePurposeSpecific() {
         val store = EdaxSettingsStore(FakeEdaxSettingPreferences())
 
-        assertEquals(AiMatchSettings(level = 1, moveTimeMs = 2_000), store.aiMatchSettings())
         assertEquals(
             ReviewAnalysisSettings(
                 level = 6,
@@ -23,33 +22,24 @@ class EdaxSettingsStoreTest {
     }
 
     @Test
-    fun aiMatchAndReviewLevelsAreSavedIndependently() {
+    fun reviewLevelSurvivesRestart() {
         val preferences = FakeEdaxSettingPreferences()
         val store = EdaxSettingsStore(preferences)
 
-        store.setAiMatchLevel(3)
         store.setReviewAnalysisLevel(7)
 
         val restored = EdaxSettingsStore(preferences)
-        assertEquals(3, restored.aiMatchSettings().level)
         assertEquals(7, restored.reviewAnalysisSettings().level)
-
-        restored.setAiMatchLevel(8)
-        assertEquals(8, restored.aiMatchSettings().level)
-        assertEquals(7, restored.reviewAnalysisSettings().level)
-        assertFailsWith<IllegalArgumentException> { restored.setAiMatchLevel(9) }
     }
 
     @Test
-    fun aiMatchAndReviewTimesAreSavedIndependently() {
+    fun reviewTimeSurvivesRestart() {
         val preferences = FakeEdaxSettingPreferences()
         val store = EdaxSettingsStore(preferences)
 
-        store.setAiMatchMoveTimeMs(500)
         store.setReviewAnalysisTimePerCandidateMs(10_000)
 
         val restored = EdaxSettingsStore(preferences)
-        assertEquals(500, restored.aiMatchSettings().moveTimeMs)
         assertEquals(10_000, restored.reviewAnalysisSettings().timePerCandidateMs)
     }
 
@@ -88,8 +78,6 @@ class EdaxSettingsStoreTest {
         val preferences = FakeEdaxSettingPreferences()
         val store = EdaxSettingsStore(preferences)
 
-        store.setAiMatchLevel(4)
-        store.setAiMatchMoveTimeMs(3_000)
         store.setHighLoadAnalysisEnabled(true)
         store.setReviewAnalysisLevel(12)
         store.setReviewAnalysisTimePerCandidateMs(5_000)

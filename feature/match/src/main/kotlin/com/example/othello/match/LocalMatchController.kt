@@ -58,6 +58,7 @@ class LocalMatchController(
     private val mode: LocalMatchMode = LocalMatchMode.HUMAN,
     private val humanDisc: Disc? = null,
     initialGame: GameState = GameState(),
+    private val aiOpponentName: String? = null,
     private val nowMillis: () -> Long = { System.currentTimeMillis() },
 ) {
     init {
@@ -250,6 +251,7 @@ class LocalMatchController(
             result = result,
             finishReason = finishReason,
             playerDisc = humanDisc,
+            aiOpponentName = aiOpponentName?.takeIf { mode == LocalMatchMode.AI && it.isNotBlank() },
         )
 
     private fun resultFor(winner: Disc): MatchResult = when (winner) {

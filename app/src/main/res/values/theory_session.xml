@@ -1,0 +1,3 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="theory_session_load_failed">Could not restore your exploration. Your previous session has been kept. Try again.</string>
+</resources>

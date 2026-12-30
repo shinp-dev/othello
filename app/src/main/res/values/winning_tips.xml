@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="winning_tips_title">Winning tips</string>
+
+    <string name="winning_tips_intro">Each tip takes about 30 seconds. Pick one idea, try it in your next game, and come back when it starts to feel natural.</string>
+    <string name="winning_tips_tier_basic">Basics</string>
+    <string name="winning_tips_tier_step_up">Step up</string>
+    <string name="winning_tips_tier_expert">Expert level</string>
+    <string name="winning_tips_expert_supporting">These are easier to understand after the earlier tips feel natural. You can read them anytime, but there is no need to learn them first.</string>
+    <string name="winning_tips_progress">%1$d / %2$d</string>
+    <string name="winning_tips_takeaway_label">For your next game</string>
+    <string name="winning_tips_previous">Previous</string>
+    <string name="winning_tips_next">Next</string>
+
+    <string name="winning_tips_compare_many">Take more discs</string>
+    <string name="winning_tips_compare_few">Take fewer discs</string>
+    <string name="winning_tips_compare_result">Discs flipped: %1$d · Opponent moves: %2$d</string>
+    <string name="winning_tips_compare_legend">The square frames your move. Dots mark the opponent’s legal moves.</string>
+
+    <string name="winning_tip_take_less_title">Take fewer discs early</string>
+    <string name="winning_tip_take_less_lead">Early in the game, choose moves that flip fewer discs.</string>
+    <string name="winning_tip_take_less_body">Flipping many discs early exposes more of your discs and gives the opponent more choices. Keep your discs compact and flip as little as you can.</string>
+    <string name="winning_tip_take_less_takeaway">Do not pick the move that flips the most. Look for a smaller flip.</string>
+    <string name="winning_tip_take_less_caption">Ring: 1 disc. ×: 4 discs.\nPick a move to compare where the opponent can play next.</string>
+
+    <string name="winning_tip_mobility_title">Reduce your opponent’s choices</string>
+    <string name="winning_tip_mobility_lead">A strong move reduces the opponent’s options.</string>
+    <string name="winning_tip_mobility_body">Do not focus on how many discs you flip. Look at how many legal moves the opponent gets next. Fewer choices for them means more control for you.</string>
+    <string name="winning_tip_mobility_takeaway">Before you play, ask: “How many moves will they have next?”</string>
+    <string name="winning_tip_mobility_caption">Outlined: 4 legal moves for the opponent.\n×: 9 legal moves. Choose the outlined move.</string>
+
+    <string name="winning_tip_corner_title">Take a corner when you can</string>
+    <string name="winning_tip_corner_lead">If a corner is available, take it.</string>
+    <string name="winning_tip_corner_body">A corner disc can never be flipped. Taking a corner also gives you a strong base for securing the nearby edge. Check corners first.</string>
+    <string name="winning_tip_corner_takeaway">If you can play a corner, take the corner first.</string>
+    <string name="winning_tip_corner_caption">The outlined corner is available.\nTake the corner in this position.</string>
+
+    <string name="winning_tip_x_square_title">Stay off the diagonal next to an empty corner</string>
+    <string name="winning_tip_x_square_lead">Do not play diagonally next to an empty corner.</string>
+    <string name="winning_tip_x_square_body">Playing on that diagonal square gives the opponent an easy path to the corner. While the corner is empty, stay off that square.</string>
+    <string name="winning_tip_x_square_takeaway">Avoid the diagonal square beside an empty corner.</string>
+    <string name="winning_tip_x_square_caption">Playing × at b2 gives the opponent the a1 corner.\nStay off the diagonal beside an empty corner.</string>
+
+    <string name="winning_tip_edge_title">Do not rush to the edge</string>
+    <string name="winning_tip_edge_lead">In the opening and midgame, do not rush to the edge.</string>
+    <string name="winning_tip_edge_body">Going to the edge too early reduces your future choices and makes corners easier for the opponent to attack. Prefer an interior move first.</string>
+    <string name="winning_tip_edge_takeaway">Choose the interior before the edge.</string>
+    <string name="winning_tip_edge_caption">× goes to the edge. The outline stays inside.\nAt this stage, choose the interior move.</string>
+
+    <string name="winning_tip_endgame_title">In the endgame, play for the final count</string>
+    <string name="winning_tip_endgame_lead">In the endgame, play for the number of discs you will have at the finish.</string>
+    <string name="winning_tip_endgame_body">Early on, keep your disc count low and your options open. Once only a few empty squares remain, switch gears and choose the sequence that leaves you with more discs at the end.</string>
+    <string name="winning_tip_endgame_takeaway">In the endgame, ask: “How many discs will I have at the finish?”</string>
+    <string name="winning_tip_endgame_caption">10 empty squares remain.\nFrom here, focus on the final disc count.</string>
+
+    <string name="winning_tip_stable_title">Count discs that can never flip</string>
+    <string name="winning_tip_stable_lead">A disc that can no longer flip is yours for the rest of the game.</string>
+    <string name="winning_tip_stable_body">Corner discs stay yours forever. Same-color edge discs connected to a secured corner are stable too. Count these stable discs in the endgame.</string>
+    <string name="winning_tip_stable_takeaway">After taking a corner, count the stable discs along its edges.</string>
+    <string name="winning_tip_stable_caption">The outlined corner has already been taken.\nThat disc can never flip again.</string>
+
+    <string name="winning_tip_parity_title">Parity: count even and odd empty regions</string>
+    <string name="winning_tip_parity_lead">In the endgame, count whether each empty region has an even or odd number of squares.</string>
+    <string name="winning_tip_parity_body">When empty squares split into small regions, count the size of each region. Even and odd counts tell you who is set up to make the last move there. Use parity to plan the remaining order of play.</string>
+    <string name="winning_tip_parity_takeaway">When you see an isolated empty region, count whether it is even or odd.</string>
+    <string name="winning_tip_parity_caption">The outlined top-right region has 2 empty squares.\nIt is an even region.</string>
+
+    <string name="winning_tip_tempo_title">Count remaining moves, not only discs</string>
+    <string name="winning_tip_tempo_lead">In the endgame, count remaining moves before current flips.</string>
+    <string name="winning_tip_tempo_body">Once only a few empty squares remain, count where each side can still play and how many turns are left. Read the sequence first, then choose the current move.</string>
+    <string name="winning_tip_tempo_takeaway">In the endgame, ask “How many moves are left?” before “How many discs flip now?”</string>
+    <string name="winning_tip_tempo_caption">Use the outlined empty squares as checkpoints.\nCount the remaining sequence.</string>
+</resources>

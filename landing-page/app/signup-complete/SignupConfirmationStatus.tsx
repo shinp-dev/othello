@@ -8,7 +8,7 @@ import {
 } from "./confirmation-state.js";
 
 export default function SignupConfirmationStatus() {
-  const [state, setState] = useState(SIGNUP_CONFIRMATION_STATE.CHECKING);
+  const [state, setState] = useState<keyof typeof SIGNUP_CONFIRMATION_MESSAGE>(SIGNUP_CONFIRMATION_STATE.CHECKING);
   const message = SIGNUP_CONFIRMATION_MESSAGE[state];
 
   useEffect(() => {

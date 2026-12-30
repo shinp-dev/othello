@@ -62,7 +62,7 @@ export default function AccountDeletionForm() {
 
   return (
     <form className="deletion-form" onSubmit={submit}>
-      <h2>アプリを利用できない場合</h2>
+      <h2>旧アカウントの本人確認</h2>
       <p>登録済みのちゃんりばアカウントで本人確認を行い、アプリを再インストールせずに削除リクエストを開始できます。</p>
       <label>
         メールアドレス

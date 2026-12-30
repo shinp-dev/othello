@@ -1,6 +1,8 @@
 package com.example.othello
 
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.othello.opponents.catalog.InstalledOpponentPack
+import com.example.othello.opponents.catalog.parseOpponentManifest
 import java.io.File
 import java.util.zip.ZipInputStream
 

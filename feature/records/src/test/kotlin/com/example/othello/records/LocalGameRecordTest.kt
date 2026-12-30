@@ -4,6 +4,7 @@ import com.example.othello.game.Disc
 import com.example.othello.game.Position
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -49,6 +50,24 @@ class LocalGameRecordTest {
         assertNull(decoded.sourceMatchId)
         assertNull(decoded.memo)
         assertNull(decoded.peoplePlay)
+        assertNull(decoded.aiOpponentName)
+        assertFalse("ai_opponent_name" in LocalGameRecordJson.encode(decoded))
+    }
+
+    @Test
+    fun opponentNameSurvivesMemoEditsAndMixedJsonLines() = kotlinx.coroutines.runBlocking {
+        val store = FakeLocalStore()
+        val legacy = LocalGameRecord("legacy", listOf(Position(2, 3)), 1, LocalRecordType.LOCAL_AI)
+        val named = legacy.copy(localId = "new", aiOpponentName = "うさぎ \"Snow\"")
+        store.save(named)
+        store.updateMemo(named.localId, "別の手")
+        val encoded = LocalGameRecordJson.encodeList(listOf(legacy, store.list().single()))
+        assertTrue("\"ai_opponent_name\"" in encoded)
+        val decoded = LocalGameRecordJson.decodeListRecovering(encoded)
+        assertFalse(decoded.hasCorruption)
+        assertEquals(listOf(legacy, named.copy(memo = "別の手")), decoded.records)
+        store.updateMemo(named.localId, null)
+        assertEquals(named, store.list().single())
     }
 
     @Test
@@ -91,7 +110,9 @@ class LocalGameRecordTest {
         )
 
         val encoded = LocalGameRecordJson.encodeList(listOf(desync, localDisconnect))
-        val decoded = LocalGameRecordJson.decodeList(encoded)
+        val recovery = LocalGameRecordJson.decodeListRecovering(encoded)
+        assertFalse(recovery.hasCorruption)
+        val decoded = recovery.records
         assertEquals(listOf(desync, localDisconnect), decoded)
         assertEquals(PeoplePlayLocalResult.NO_CONTEST, decoded.first().peoplePlay?.result)
         assertEquals(false, decoded.first().peoplePlay?.moveHistoryComplete)

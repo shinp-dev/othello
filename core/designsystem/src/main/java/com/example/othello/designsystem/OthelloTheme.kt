@@ -13,16 +13,13 @@ import androidx.compose.ui.unit.dp
 object ChanrivaColors {
     val background = Color(0xFF090B10)
     val surface = Color(0xFF0D1016)
-    val surfaceElevated = Color(0xFF11161E)
     val surfaceVariant = Color(0xFF171C24)
     val outline = Color(0xFF303844)
     val outlineStrong = Color(0xFF485362)
     val textPrimary = Color(0xFFF1F3F5)
     val textSecondary = Color(0xFFABB4BF)
     val textDisabled = Color(0xFF68727E)
-    val accent = Color(0xFFE5484D)
     val primaryAction = Color(0xFFD83A40)
-    val accentPressed = Color(0xFFB9363D)
     val accentSoft = Color(0xFF61262E)
     val danger = Color(0xFFFF7B82)
 
@@ -33,7 +30,11 @@ object ChanrivaColors {
     val whiteDisc = Color(0xFFF2F0EA)
     val discOutline = Color(0xFF707C89)
     val legalMove = Color(0xFF9CA8B5)
-    val evaluation = accent
+    // Scores and the best-move outline communicate different things.
+    val negativeEvaluation = Color(0xFFFF989D)
+    val studyBlue = Color(0xFF83BCFF)
+    val studyInk = Color(0xFF21598A)
+    val studyTint = Color(0xFFE0EDFB)
 }
 
 object ChanrivaSpacing {
@@ -76,6 +77,28 @@ private val ChanrivaColorScheme = darkColorScheme(
     error = ChanrivaColors.danger,
     onError = Color(0xFF2A090C),
 )
+
+// Kept local to StudyRoute so the photobook and match scenes retain their palette.
+private val studyColors = ChanrivaColorScheme.copy(
+    primary = ChanrivaColors.studyBlue,
+    onPrimary = Color(0xFF081D34),
+    primaryContainer = Color(0xFF193B61),
+    onPrimaryContainer = Color(0xFFD5E8FF),
+    secondary = ChanrivaColors.studyBlue,
+    secondaryContainer = Color(0xFF193B61),
+    onSecondaryContainer = Color(0xFFD5E8FF),
+    surfaceTint = ChanrivaColors.studyBlue,
+    outline = Color(0xFF48637F),
+    error = Color(0xFFFFD495),
+    onError = Color(0xFF33220A),
+    errorContainer = Color(0xFF40331D),
+    onErrorContainer = Color(0xFFFFE9CB),
+)
+
+@Composable
+fun StudyTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = studyColors, content = content)
+}
 
 private val ChanrivaShapes = Shapes(
     extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),

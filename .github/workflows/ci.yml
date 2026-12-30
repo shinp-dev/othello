@@ -8,7 +8,7 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '17' }
       - uses: android-actions/setup-android@v4
-      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
       - uses: gradle/actions/setup-gradle@v6
       - uses: actions/setup-node@v6
         with:
@@ -28,26 +28,17 @@ jobs:
       - run: npm ci --prefix landing-page
       - run: npm run lint --prefix landing-page
       - run: npm test --prefix landing-page
+      - run: npm run typecheck --prefix landing-page
       - run: ./gradlew test
-      - run: ./gradlew :data:supabase:testReleaseSupabaseConfig
       - run: ./gradlew lint
       - run: ./gradlew assembleDebug
       - run: ./gradlew :app:compileDebugAndroidTestKotlin
       - run: python tools/check_opponent_baseline.py
       - run: pwsh ./scripts/check-boundaries.ps1
       - run: pwsh ./scripts/check-sql-security.ps1
-      - name: Build release artifacts when production configuration is enabled
-        if: ${{ vars.CHANRIVA_RELEASE_CONFIG_AVAILABLE == 'true' }}
-        env:
-          SUPABASE_URL: ${{ secrets.CHANRIVA_SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.CHANRIVA_SUPABASE_ANON_KEY }}
-        run: ./gradlew assembleRelease bundleRelease
-      - name: Check release APK contents
-        if: ${{ vars.CHANRIVA_RELEASE_CONFIG_AVAILABLE == 'true' }}
-        run: pwsh ./scripts/check-release-contents.ps1
-      - name: Check release AAB contents
-        if: ${{ vars.CHANRIVA_RELEASE_CONFIG_AVAILABLE == 'true' }}
-        run: pwsh ./scripts/check-release-contents.ps1 -ArtifactPath app/build/outputs/bundle/release/app-release.aab
+      - run: ./gradlew assembleRelease bundleRelease
+      - run: pwsh ./scripts/check-release-contents.ps1
+      - run: pwsh ./scripts/check-release-contents.ps1 -ArtifactPath app/build/outputs/bundle/release/app-release.aab
       - id: supabase_cli
         uses: supabase/setup-cli@v2
         with: { version: 2.101.0 }

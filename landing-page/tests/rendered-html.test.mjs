@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { access, readFile, readdir } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 import {
   resolveSignupConfirmationState,
@@ -111,8 +111,8 @@ test("distinguishes successful, expired, and failed email confirmation redirects
     SIGNUP_CONFIRMATION_STATE.FAILURE,
   );
   assert.equal(SIGNUP_CONFIRMATION_MESSAGE.success.title, "登録完了");
-  assert.match(SIGNUP_CONFIRMATION_MESSAGE.success.action, /アプリに戻ってログイン/);
-  assert.match(SIGNUP_CONFIRMATION_MESSAGE.expired.action, /確認メールをもう一度送信/);
+  assert.match(SIGNUP_CONFIRMATION_MESSAGE.success.action, /ログイン画面がある場合/);
+  assert.match(SIGNUP_CONFIRMATION_MESSAGE.expired.action, /アカウント不要版.*登録せずに/);
   assert.match(SIGNUP_CONFIRMATION_MESSAGE.failure.title, /確認できませんでした/);
 });
 
@@ -242,67 +242,62 @@ test("keeps passwordless deletion generic and reuses the authenticated deletion 
   assert.equal(calls[0].body, "{}");
 });
 
-test("server-renders the Chanriva landing page", async () => {
+test("serves the three product features and offline boundaries in the initial HTML", async () => {
   const response = await render();
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
-
   const html = await response.text();
   assert.match(html, /<title>ちゃんりば \| CHANRIVA/);
-  assert.match(html, /対局を、/);
-  assert.match(html, /もっと深く/);
-  assert.match(html, /対局して終わりではなく/);
-  assert.match(html, /screen-match\.webp/);
-  assert.match(html, /screen-review\.webp/);
-  assert.match(html, /screen-position-import\.webp/);
-  assert.match(html, /screen-theory\.webp/);
-  assert.match(html, /screen-trend-analysis\.webp/);
-  assert.match(html, /全合法手を比較する/);
-  assert.match(html, /画像の読み取りとJSON化は外部AIサービス側/);
-  assert.match(html, /上段にEdax評価、下段に盤面由来の理論指標/);
-  assert.match(html, /フロンティア石数/);
-  assert.match(html, /潜在モビリティ/);
-  assert.match(html, /ADVANCED RESEARCH/);
-  assert.match(html, /実際の対局データ/);
-  assert.match(html, /Android向けにGoogle Playで公開中/);
-  assert.doesNotMatch(html, /screen-login\.png/);
-  assert.doesNotMatch(html, /Your site is taking shape|Building your site/);
+  for (const phrase of [
+    "どうぶつ対局", "ひよこ", "うさぎ", "コアラ", "ぞう", "ふたり対局", "1台のスマホ",
+    "リアルイベント", "外部リンク", "主催者", "アプリ内での参加受付はありません",
+    "棋譜の検討", "Edax", "候補手", "正方形", "端末内", "配置と手番", "変化を試せます",
+    "アカウント不要版", "ログインが必要な旧版", "初回起動時", "ダウンロード", "オフライン", "通信が必要",
+  ]) assert.ok(html.includes(phrase), phrase);
+  assert.doesNotMatch(html, /オンライン対局|ガチャ|コレクション|研究参加|ランキング|COMING SOON|screen-|hero-key-visual/);
+  for (const href of [
+    "/privacy", "/account-deletion", "/edax",
+    "https://play.google.com/store/apps/details?id=com.shinpstudio.chanriva",
+  ]) assert.ok(html.includes(`href="${href}"`), href);
+  for (const [, hash] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(html.includes(`id="${hash}"`), hash);
 });
 
-test("keeps metadata, responsive styling, and current assets in place", async () => {
-  const [css, page, layout, files] = await Promise.all([
-    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
-    readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
-    readdir(new URL("public/images", templateRoot)),
-  ]);
-
-  assert.match(layout, /canonical: "https:\/\/chanriva\.shinp-studio\.com\//);
-  assert.match(layout, /app-icon\.png/);
-  assert.match(page, /対局 → 検討 → 次の対局/);
-  assert.match(page, /オンライン対局、AI対局/);
-  assert.match(page, /外部AIサービス/);
-  assert.match(page, /指標単体で最善手を決めるものではありません/);
-  assert.match(page, /実際の対局データ/);
-  assert.doesNotMatch(page, /ちゃんりばが画像を自動認識|画像を自動でJSON化/);
-  assert.doesNotMatch(page, /screen-login\.png/);
-  assert.match(css, /@media \(max-width:820px\)/);
-  assert.match(css, /@media \(max-width:390px\)/);
-  assert.match(css, /@media \(max-width:320px\)/);
-  assert.match(css, /prefers-reduced-motion/);
-  assert.match(css, /aspect-ratio:691\/1536/);
-  assert.match(css, /overflow-x:hidden/);
-
-  for (const file of [
-    "app-icon.png",
-    "hero-key-visual.png",
-    "screen-match.webp",
-    "screen-review.webp",
-    "screen-position-import.webp",
-    "screen-theory.webp",
-    "screen-trend-analysis.webp",
-  ]) {
-    assert.ok(files.includes(file), `${file} should be published`);
-    await access(new URL(`public/images/${file}`, templateRoot));
+test("publishes the animal images and a dedicated wide social preview", async () => {
+  const html = await (await render()).text();
+  assert.match(html, /rel="canonical" href="https:\/\/chanriva\.shinp-studio\.com\/?"/);
+  assert.match(html, /property="og:image" content="https:\/\/chanriva\.shinp-studio\.com\/images\/ogp.png"/);
+  assert.match(html, /name="twitter:image" content="https:\/\/chanriva\.shinp-studio\.com\/images\/ogp.png"/);
+  const files = await readdir(new URL("public/images", templateRoot));
+  for (const file of ["brand.png", "forest-game.webp", "chick.webp", "rabbit.webp", "koala.webp", "elephant.webp", "photobook.webp", "human.webp", "review.webp"]) {
+    assert.ok(files.includes(file), file);
+    assert.ok(html.includes(`src="/images/${file}"`), file);
   }
+  for (const [file, width, height] of [["app-icon.png", 512, 512], ["ogp.png", 1200, 630]]) {
+    const png = await readFile(new URL(`public/images/${file}`, templateRoot));
+    assert.equal(png.readUInt32BE(16), width);
+    assert.equal(png.readUInt32BE(20), height);
+  }
+});
+
+test("keeps offline setup and legacy support accessible without an app login", async () => {
+  const privacy = await (await render("/privacy")).text();
+  assert.match(privacy, /アカウント不要版/);
+  assert.match(privacy, /起動時に、対戦相手とイベント情報の更新/);
+  assert.match(privacy, /配信先には送りません/);
+  assert.match(privacy, /旧版と公式サイト/);
+  assert.match(privacy, /旧アカウントとデータの削除/);
+  const deletion = await (await render("/account-deletion")).text();
+  assert.match(deletion, /旧版で登録した/);
+  assert.doesNotMatch(deletion, /ちゃんりばへログインする/);
+  const setup = await (await render("/edax")).text();
+  assert.match(setup, /Edax評価データの設定/);
+  assert.match(setup, /初回起動時/);
+  assert.match(setup, /旧版で「解析設定」/);
+  assert.match(setup, /更新してください/);
+  assert.match(setup, /この対局を振り返る.*常に標準データ/);
+  assert.match(setup, /複数保存/);
+  assert.match(setup, /深く楽しむ → 棋譜/);
+  assert.doesNotMatch(setup, /初回対局で|公式の評価データを自動設定/);
+  assert.match(setup, /深く楽しむ → 共通設定/);
+  assert.match(setup, /github\.com\/abulmo\/edax-reversi\/releases\/tag\/v4\.4/);
 });

@@ -52,22 +52,7 @@ internal interface EdaxGateway {
     fun cancel(requestId: Long)
 }
 
-internal interface AiMoveGateway {
-    val available: Boolean
-    fun chooseBestMove(
-        player: Long,
-        opponent: Long,
-        side: Int,
-        level: Int,
-        moveTimeMs: Int,
-        evaluationDataPath: String,
-        bookPath: String?,
-        requestId: Long,
-    ): Int
-    fun cancel(requestId: Long)
-}
-
-internal object NativeEdax : EdaxGateway, AiMoveGateway {
+internal object NativeEdax : EdaxGateway{
     private val loadResult = runCatching { System.loadLibrary("edax_jni") }
 
     override val available: Boolean get() = loadResult.isSuccess
@@ -116,26 +101,6 @@ internal object NativeEdax : EdaxGateway, AiMoveGateway {
         }
     }
 
-    override fun chooseBestMove(
-        player: Long,
-        opponent: Long,
-        side: Int,
-        level: Int,
-        moveTimeMs: Int,
-        evaluationDataPath: String,
-        bookPath: String?,
-        requestId: Long,
-    ): Int = nativeChooseBestMove(
-        player,
-        opponent,
-        side,
-        level,
-        moveTimeMs,
-        evaluationDataPath,
-        bookPath,
-        requestId,
-    )
-
     override fun cancel(requestId: Long) {
         if (available) nativeCancel(requestId)
     }
@@ -153,16 +118,6 @@ internal object NativeEdax : EdaxGateway, AiMoveGateway {
         bookPath: String?,
         requestId: Long,
     ): IntArray
-    private external fun nativeChooseBestMove(
-        player: Long,
-        opponent: Long,
-        side: Int,
-        level: Int,
-        moveTimeMs: Int,
-        evaluationDataPath: String,
-        bookPath: String?,
-        requestId: Long,
-    ): Int
     private external fun nativeCancel(requestId: Long)
 
     private const val NATIVE_FIELDS = 5

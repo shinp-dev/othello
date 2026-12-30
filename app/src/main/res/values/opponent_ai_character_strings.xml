@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+
+    <string name="opponent_ai_opponent_wins">The opponent wins!</string>
+    <string name="opponent_ai_result_draw">Draw!</string>
+
+    <string name="opponent_ai_result_retry">Try again</string>
+    <string name="opponent_ai_result_rematch">Play again</string>
+    <string name="opponent_ai_result_choose_opponent">Choose opponent</string>
+
+    <string name="opponent_ai_exit_title">Leave this match?</string>
+    <string name="opponent_ai_exit_message">End this game and return to the photobook.</string>
+    <string name="opponent_ai_exit_action">Leave match</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="opponent_home_heading">Choose an opponent</string>
+
+</resources>

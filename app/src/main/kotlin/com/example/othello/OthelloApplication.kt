@@ -1,6 +1,19 @@
 package com.example.othello
 
 import android.app.Application
+import android.util.Log
+import com.example.othello.analysis.edax.OfficialEvaluationDataManager
+import com.example.othello.events.GitHubRealEventFetcher
+import com.example.othello.events.loadRealEvents
+import com.example.othello.opponents.catalog.androidOpponentPackRepository
+import com.example.othello.startup.AppContentLoader
+import com.example.othello.storage.JsonFileLocalGameRecordStore
+import com.example.othello.storage.JsonFilePositionReviewStore
+import com.example.othello.storage.JsonFileTheoryAnalysisCache
+import com.example.othello.storage.JsonFileTheorySessionStore
+import com.example.othello.storage.LocalGameRecordPersistenceProcessOwner
+import com.example.othello.storage.TheorySessionPersistenceProcessOwner
+import java.io.File
 
 /** Process-level owners for device-only app services. */
 class OthelloApplication : Application() {
@@ -28,21 +41,25 @@ class OthelloApplication : Application() {
         JsonFileTheoryAnalysisCache(this)
     }
 
-    internal val standardContent by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        StandardContentProcessOwner(this)
-    }
-
-    internal val standardAiPreparation by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        StandardAiPreparationController {
-            com.example.othello.analysis.edax.StandardEvaluationDataManager(this)
-        }
-    }
-
-    internal val opponentPacks by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        androidOpponentPackRepository(this)
-    }
-
-    internal val pendingPlayProfileStore by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        SharedPreferencesPendingPlayProfileStore(this)
+    internal val contentLoader by lazy {
+        val catalog = androidOpponentPackRepository(this)
+        AppContentLoader(
+            loadOpponents = {
+                catalog.prepareForEntry().also { snapshot ->
+                    snapshot.diagnostics.forEach { Log.w("OpponentCatalog", "${it.packId ?: "index"}: ${it.message}") }
+                }
+            },
+            loadEvaluation = {
+                val official = OfficialEvaluationDataManager(this)
+                check(official.nativeAvailable)
+                official.prepare()
+            },
+            loadEvents = {
+                loadRealEvents(GitHubRealEventFetcher(), File(cacheDir, "real-events-v1.json")) {
+                    Log.w("ChanrivaEvents", it.name)
+                }
+            },
+            report = { tag, failure -> Log.w(tag, failure.javaClass.simpleName) },
+        )
     }
 }

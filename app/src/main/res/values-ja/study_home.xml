@@ -1,0 +1,8 @@
+<resources>
+    <string name="study_home_title">対局と検討</string>
+    <string name="study_two_player_hint">1台の端末で交互に打つ</string>
+    <string name="study_records_hint">対局や変化を振り返る</string>
+    <string name="study_position_hint">手入力や画像から盤面を作る</string>
+    <string name="study_theory_hint">候補手とその先を比べる</string>
+    <string name="study_more_hint">言語・アプリ情報など</string>
+</resources>

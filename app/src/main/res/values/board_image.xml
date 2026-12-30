@@ -1,0 +1,6 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="board_image_import">Read board from image</string>
+    <string name="board_image_help">Choose a square image cropped tightly to the 8×8 board, with no coordinates or surrounding UI. Reading happens on this device. The result is an estimate: check and correct every square, then choose whose turn it is.</string>
+    <string name="board_image_loaded">Image read locally. Verify and correct the board below.</string>
+    <string name="board_image_not_recognized">Could not read this image. Choose a square, tightly cropped 8×8 board image.</string>
+</resources>

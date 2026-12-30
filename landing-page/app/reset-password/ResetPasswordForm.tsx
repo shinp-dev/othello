@@ -32,7 +32,7 @@ export default function ResetPasswordForm() {
     setMessage(null);
     setError(null);
     if (!accessToken) {
-      setError("再設定リンクが無効または期限切れです。アプリから再設定メールをもう一度送信してください。");
+      setError("再設定リンクが無効または期限切れです。旧アカウントの削除には、削除ページでメールによる本人確認も使えます。");
       return;
     }
     if (password.length < 8) {
@@ -55,9 +55,9 @@ export default function ResetPasswordForm() {
       setAccessToken(null);
       setPassword("");
       setConfirmation("");
-      setMessage("パスワードを更新しました。アプリに戻って新しいパスワードでログインしてください。");
+      setMessage("パスワードを更新しました。旧アカウントの削除ページで、新しいパスワードを使えます。");
     } catch {
-      setError("パスワードを更新できませんでした。リンクが期限切れの場合は、アプリから再設定メールをもう一度送信してください。");
+      setError("パスワードを更新できませんでした。リンクが期限切れの場合は、旧アカウントの削除には、削除ページでメールによる本人確認も使えます。");
     } finally {
       setSubmitting(false);
     }

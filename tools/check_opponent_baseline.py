@@ -1,4 +1,4 @@
-"""Check APK baseline hashes and optional equality with a content checkout (offline)."""
+"""Verify the APK baseline offline and compare matching immutable published releases."""
 import argparse
 import hashlib
 import json
@@ -14,17 +14,31 @@ def main():
     args = parser.parse_args()
     baseline = ROOT / "app/src/main/assets/opponents"
     index = json.loads((baseline / "index.json").read_text())
+    published = {}
+    if args.content_root:
+        catalog = json.loads((args.content_root / "opponents/index.json").read_text())
+        published = {item["id"]: item for item in catalog["packs"]}
     for descriptor in index["packs"]:
-        name = f'{descriptor["id"]}-v{descriptor["version"]}.zip'
+        pack_id, version = descriptor["id"], descriptor["version"]
+        name = f"{pack_id}-v{version}.zip"
         archive = baseline / name
         raw = archive.read_bytes()
-        assert len(raw) == descriptor["sizeBytes"], name
-        assert hashlib.sha256(raw).hexdigest() == descriptor["sha256"], name
+        if len(raw) != descriptor["sizeBytes"] or hashlib.sha256(raw).hexdigest() != descriptor["sha256"]:
+            raise ValueError(f"Bundled archive size or hash mismatch for {name}")
         with zipfile.ZipFile(archive) as zip_file:
             manifest = json.loads(zip_file.read("manifest.json"))
-            assert manifest["id"] == descriptor["id"] and manifest["version"] == descriptor["version"]
+            if manifest["id"] != pack_id or manifest["version"] != version:
+                raise ValueError(f"Bundled manifest identity mismatch for {name}")
+
+        # A newer catalog need not list or retain an old archive in this checkout.
+        release = published.get(pack_id)
+        if release and release["version"] < version:
+            raise ValueError(f"Published version is older than the APK baseline for {pack_id}")
         if args.content_root:
-            assert raw == (args.content_root / "opponents/dist" / name).read_bytes(), "Baseline/content differ"
+            counterpart = args.content_root / "opponents/dist" / name
+            if counterpart.exists() or (release and release["version"] == version):
+                if raw != counterpart.read_bytes():
+                    raise ValueError(f"Bundled and published bytes differ for {name}")
     print(f"Verified {len(index['packs'])} opponent baseline archives")
 
 

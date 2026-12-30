@@ -1,80 +1,72 @@
-# ちゃんりば 技術資料
+# 現行設計と資料の入口
 
-このページは、ちゃんりばの設計・運用・リリース・監査資料を探すための唯一の入口です。現在の仕様や手順を説明する現役資料と、過去の判断・実施結果を保存する履歴資料を分けています。
+本書と [運用](operations.md)・[配信](opponent-packs.md)・[リリース](release.md) が端末版の仕様。旧版関連のサーバーや移行資料は文末に分離している。
 
-## 初めて読む場合
+## 画面から実装を探す
 
-1. システム全体を知る
-   → [全体設計 / システム構成](01_全体設計/システム構成.md)
-2. オンライン対局を知る
-   → [オンライン対局 / 通常接続設計](02_オンライン対局/通常接続設計.md)
-   → [オンライン対局 / 再接続設計](02_オンライン対局/再接続設計.md)
-3. 製品の中核機能であるResearchを知る
-   → [研究データ / 研究データ運用](03_研究データ/研究データ運用.md)
-   → 設計時の判断経緯が必要な場合は[履歴 / 研究データ設計記録](09_履歴/研究データ設計記録.md)
-4. 運用責務と障害確認先を知る
-   → [全体設計 / 運用マップ](01_全体設計/運用マップ.md)
+[アプリ本体](../app/src/main/kotlin/com/example/othello/)の直下には Android の入口と保存対象の `Chapter` を置く。`MainActivity` はテーマとウィンドウ、`OthelloApplication` はプロセス内で共有するサービスを担当する。
 
-## 現役資料
+| 変更したい箇所 | ディレクトリ | 最初に読むコード |
+|---|---|---|
+| 起動時の取得と再試行 | [startup](../app/src/main/kotlin/com/example/othello/startup/) | AppContentLoader |
+| ホームと3つの入口 | [home](../app/src/main/kotlin/com/example/othello/home/) | HomeRoute、HomeScreen |
+| フォトブック、攻略状況 | [opponents](../app/src/main/kotlin/com/example/othello/opponents/) | OpponentPhotobook、OpponentProgressStore |
+| 対戦パックの形式・検証・保存 | [opponents/catalog](../app/src/main/kotlin/com/example/othello/opponents/catalog/) | OpponentPackFormat、OpponentPackRepository |
+| 動物対戦と結果 | [opponents/match](../app/src/main/kotlin/com/example/othello/opponents/match/) | OpponentMatchScreen、OpponentMatchCoordinator、OpponentResultDialog |
+| 勝つためのヒント | [tips](../app/src/main/kotlin/com/example/othello/tips/) | WinningTipsRoute |
+| リアルイベント | [events](../app/src/main/kotlin/com/example/othello/events/) | RealEventFeed、RealEventRepository、RealEventScreen |
+| 深く楽しむ、戻り先 | [study](../app/src/main/kotlin/com/example/othello/study/) | StudyHomeScreen、StudyRoute、StudyNavigation |
+| ふたりで対局 | [study/twoplayer](../app/src/main/kotlin/com/example/othello/study/twoplayer/) | TwoPlayerMatchScreen |
+| 棋譜一覧、レビュー、変化 | [study/review](../app/src/main/kotlin/com/example/othello/study/review/) | GameRecordsScreen、GameReviewScreen、RecordLabels |
+| 任意盤面・画像入力 | [study/position](../app/src/main/kotlin/com/example/othello/study/position/) | PositionReviewInputScreen、BoardImageClassifier、PositionReviewScreen |
+| 理論探求 | [study/theory](../app/src/main/kotlin/com/example/othello/study/theory/) | TheoryExplorationScreen、TheoryExplorationBoard |
+| 対局・検討・共通設定 | [study/settings](../app/src/main/kotlin/com/example/othello/study/settings/) | MatchSettingsScreen、ReviewSettingsScreen、CommonSettingsScreen |
+| 言語、情報、旧アカウント削除 | [study/about](../app/src/main/kotlin/com/example/othello/study/about/) | MoreScreen、AppInfoScreens |
+| 盤面・操作・終局記録の監視 | [board](../app/src/main/kotlin/com/example/othello/board/) | CoordinateBoard、BoardSteps、MatchState |
+| 共通表示、外部リンク | [ui](../app/src/main/kotlin/com/example/othello/ui/) | PaperPage、PageHeader、ExternalLink |
+| 端末保存・破損行の退避 | [storage](../app/src/main/kotlin/com/example/othello/storage/) | LocalGameRecordPersistence、StoreFiles と各 FileStore |
 
-### [01_全体設計](01_全体設計/README.md)
+## 変更時の注意点
 
-- [システム構成](01_全体設計/システム構成.md) — Android、Supabase、Cloudflare、WebRTC、Edaxを含むシステム全体の責務境界と依存方向を説明します。
-- [運用マップ](01_全体設計/運用マップ.md) — 処理の実行場所、定期処理、資格情報の境界、障害時の確認先を横断的に引くための運用索引です。
-- [端末内対局「待った」設計](01_全体設計/端末内対局待った設計.md) — 実着手チェックポイント、AI思考中の競合防止、対局条件スナップショット、終局棋譜の取消順序を説明します。
+- 起動時にパック一覧とイベント一覧を取得する。対戦パック本体は追加・更新・修復が必要なものだけ取得する。イベントは小さな一覧全体を更新し、表示中の期限も再確認する。標準評価データは端末上の正常なファイルを再利用する。画面移動では再取得せず、手動更新は失敗した系統に限る。
+- 動物対戦は packId と playerId の組で特定する。初勝利・全員攻略の判定は攻略保存時に一度だけ行い、同じ結果をダイアログと効果音に使う。ふたり対局と動物対戦は `rememberMatchState` を通して終局記録を保存する。
+- 「深く楽しむ」の各画面は `StudyRoute` の戻る処理を共有する。共通設定は呼び出し元へ戻る。レビューは棋譜一覧または元の動物対戦結果に戻る。直接開いたレビューではメモを結果画面へ返す。
+- 盤面入力は手入力、画像または JSON に対応する。画像は端末内で正方形に切り抜いた8×8の明暗を判定する。読み取り後は石と手番を確認する。傾き・遠近・反射の自動補正は行わない。
+- ルールは `core/game`、共通 UI は `core/designsystem`、対局は `feature/match`、保存形式は `feature/records`、検討は `feature/review`、理論探求は `feature/theory`。エンジンの契約は `analysis/api`、Edax と評価データの実装は `analysis/edax` に置く。認証と Research 同意の照会は行わない。
 
-### [02_オンライン対局](02_オンライン対局/README.md)
+## 盤面下の操作と配色
 
-- [通常接続設計](02_オンライン対局/通常接続設計.md) — マッチングからWebRTC DataChannel確立、接続確認通知（ACK）、結果確定までの責任分界と設計理由を説明します。
-- [再接続設計](02_オンライン対局/再接続設計.md) — 開始済み対局の切断後に、接続世代（epoch）、状態照合、再接続回数上限を使って安全に復旧する設計を説明します。
+- 「深く楽しむ」と動物戦のレビューに `StudyTheme` を適用。明るい入口は濃い青、暗い盤面は明るい青を使う。負の評価値は最善手でも赤。最善手は青枠で示す。エラーや削除の確認には注意色を使う。
+- ふたりで対局は手番と「待った」の下に投了・新しい対局を配置。着手済みで終局前のやり直しは確認する。棋譜・任意盤面・理論探求では `BoardSteps` を盤面の直下に置き、前後移動を上段、保存や開始位置への復帰・指標選択を下段に置く。変化中は本譜の操作を隠し、破棄と保存を表示する。
 
-### [03_研究データ](03_研究データ/README.md)
+## 対局後のレビュー
 
-- [研究データ運用](03_研究データ/研究データ運用.md) — 製品の中核機能であるResearchについて、収集開始・停止、集計、監視、失敗復旧、アカウント削除時の確認を行う現行手順です。
+- 通常終局・投了・引き分けの結果に「この対局を振り返る」を表示。パスを除く自分の最後の着手直前から開始し、自分が一手も打っていなければ初期局面を表示する。「戻る」で元の結果に戻り、再戦や相手選択ができる。
+- 終局記録は既存の保存処理で1回書く。レビューは同じIDと着手列を使用し、保存失敗時にも盤面を確認できる。メモの編集は元の保存が完了した後。失敗時は結果画面から再保存できる。変化だけが別の棋譜になる。
+- 「深く楽しむ → 棋譜」では過去の記録を初手から開く。通常の対局中は候補手の評価値を出さない。レビューでは局面が変わると前の解析を中断し、手番側の各合法手を自動評価する。手動キャンセル後はボタンで再開できる。任意盤面の検討と理論探求は対局履歴を必要としない独立した入口として維持する。
 
-### 04_レーティング
+## 評価データを使い分ける
 
-- [日次レートスナップショット運用](04_レーティング/日次レートスナップショット運用.md) — 前日順位を生成するマイグレーションとSupabase Cronの導入判断、現行ジョブ、監視方法をまとめています。
+標準データは `OfficialEvaluationDataManager` が取得・検証し、有効な保存分を次回以降も使う。「深く楽しむ → 共通設定」では手元の評価データを複数保存して切り替えられる。選択中の追加分を削除した場合は、標準データがあればそれに戻る。
 
-### 05_解析エンジン
+| 入口 | 評価データ | 追加した定石 |
+|---|---|---|
+| 動物対戦・結果画面から直接開いたレビュー | 標準固定 | 使わない |
+| 「深く楽しむ」の棋譜・任意盤面・理論探求 | `EdaxDataManager` が検討用に選択したデータ。初期値は標準 | 設定していれば使う |
 
-- [Edaxビルド](05_解析エンジン/Edaxビルド.md) — Edax 4.6の固定ソース、Android向けビルド、同梱しないデータ、公開時に対応するソースの保持方法を説明します。
-- [Edax強制パス局面ネイティブクラッシュ調査報告](05_解析エンジン/Edax強制パス局面ネイティブクラッシュ調査報告.md) — Pixel 8aで発生したスタンダード対局中のネイティブクラッシュについて、実機再現、シンボル解決、原因、修正前後の結果を記録します。
-- [盤面検討自動解析](05_解析エンジン/盤面検討自動解析.md) — 「盤面から検討」の自動解析トリガー、request世代とcancel、64局面LRU、設定変更時の無効化を説明します。
-- [理論探求設計](05_解析エンジン/理論探求設計.md) — 変化木、盤面由来4指標、Edaxとの2段比較、一時セッション復元、100MB解析LRU、競合防御の責務境界を説明します。
-- [Edax アダプター README](../analysis/edax/README.md) — `:analysis:edax` モジュールに近接して置く、実装入口の短い案内です。
+同じ棋譜でも、開いた入口で使うデータが決まる。初回の取得失敗などで標準データがない場合、検討用の追加分を動物対戦に流用しない。
 
-### 06_基盤・外部サービス
+## 引継ぎ時に変えない値
 
-- [Supabase検証環境構築](06_基盤・外部サービス/Supabase検証環境構築.md) — 使い捨てE2E用Supabase プロジェクトを再構築し、Auth、マイグレーション、Android、管理ワーカーを接続する手順です。
-- [公式サイト README](../landing-page/README.md) — Cloudflare上の公式サイトに近接して置く、公開経路と開発・設定の案内です。
+| データ | 保存先と互換性 |
+|---|---|
+| 棋譜・メモ・変化 | local-game-records.jsonl。AI戦の任意項目 ai_opponent_name は対局時の表示名。名前のない旧記録は「AI」と表示し、名前を推定しない。旧 ONLINE_SAVED などは本人が端末へ保存した分を読める。RESEARCH_LINE は保存済みの変化の種別。サーバーの同意処理とは無関係。 |
+| 任意盤面・理論探求 | position-reviews.jsonl と theory-exploration-session.json。読めない入力を空の内容で上書きしない。 |
+| 攻略状況 | standard-ai-progress。端末上の旧ユーザー別 v2 と旧レベル番号を、パックが使える時点で端末単位の v3 へ移す。旧キーは残す。同じ端末を共有した場合、クリア・解放実績は合算される。氏名、メール、ログイン情報、端末固有IDは移さない。 |
+| キャッシュ・解析 | standard-opponents/v1、standard-ai-evaluation、analysis/edax/standard/v1、edax-analysis、analysis/edax/slots/default。検討用の追加分は `ReviewImports` が SHA-256 ごとに管理し、従来の単一ファイルの設定も読み込む。 |
 
-### [07_リリース・移行](07_リリース・移行/README.md)
+端末内データはアンインストール・ストレージ初期化で失われる。端末間同期、旧サーバー棋譜の新規取得、旧オンライン機能への接続は提供しない。削除手続き用サイト、管理 Worker、研究データの同意・収集・集計機能を残している。サーバー側の削除・停止は別途判断する。
 
-- [リリースハードニング設計](07_リリース・移行/リリースハードニング設計.md) — プロトコル v2のバージョン付き契約、正式状態、結果確定、通信、移行条件を定義する現行設計です。
-- [Google Play公開準備](07_リリース・移行/Google%20Play公開準備/README.md) — Play コンソールへ提出する回答案、掲載文、チェックリストをまとめた作業入口です。
-- [申請素材 README](../store-assets/README.md) — 画像とAABの受け渡し場所に近接して置く、Google Play申請素材の案内です。
+## 旧版の運営を引き継ぐ場合
 
-### 08_テスト・監査
-
-- [実機・エミュレーター確認](08_テスト・監査/実機・エミュレーター確認.md) — アプリ全体のEmulator A/B受入れ確認と、物理端末だけで確認できる事項を分けた試験手順です。
-
-## [履歴資料](09_履歴/README.md)
-
-次の資料は、現在の手順として実行するものではありません。設計判断、完了済み作業、特定日時の監査結果を追跡するために保存しています。
-
-- [旧実装計画](09_履歴/旧実装計画.md) — 初期実装段階と当時のbeta到達状況を保存した完了済み計画です。
-- [研究データ設計記録](09_履歴/研究データ設計記録.md) — Research実装前の設計判断と実装へ渡した不変条件を保存しています。現行運用は研究データ運用を参照します。
-- [本番移行記録 202608150025](09_履歴/本番移行記録_202608150025.md) — `202608150025_private_match_rating.sql`の本番適用結果です。
-- [本番移行記録 202608230029](09_履歴/本番移行記録_202608230029.md) — `202608220029_daily_rating_snapshot.sql`とSupabase Cronの本番適用結果です。
-- [テスト・資料監査 20260816](09_履歴/テスト・資料監査_20260816.md) — 初回公開仕様を対象に行った時点監査の記録です。
-- [Google Play提出記録 20260831](09_履歴/Google_Play提出記録_20260831.md) — `versionCode = 3`を正式アップロードキーで署名し、Google Playへ提出した外部操作の記録です。
-
-- [静的監査 2026-09-06（Astra・中程度）](09_履歴/audit-2026-09-06-astra-medium.md) — 対象commit、3件の指摘、未確認の運用事項を記録しています。
-
-## リポジトリ規約として別置きする資料
-
-- [ルート README](../README.md) — 製品概要と開発入口のため、リポジトリ直下に置きます。
-- [NOTICE](../NOTICE.md) — 著作権・第三者ソフトウェア表示として一般的な配置を維持します。
-- [Edax upstream資料](../third_party/edax/UPSTREAM.md) — third-party ソースと対応関係を保つため、vendored ソースの隣に置きます。
-- コンポーネントのREADMEと申請素材README — 対象ソース・設定・素材の隣で初期操作を案内する意味があるため、各ディレクトリに残します。
+[サーバー対局資料](02_オンライン対局/)・[研究データ](03_研究データ/)・[レーティング](04_レーティング/)・[インフラ](06_基盤・外部サービス/)・[過去の資料](09_履歴/) は、旧クライアントとサーバー互換性のための記録。日常のアプリ開発では参照不要。[旧版一式](https://github.com/shinp-dev/othello/tree/8c9765e4dc2e874d6a53997457ff00dcbd51ac4b/docs)。
