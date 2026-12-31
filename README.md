@@ -16,10 +16,10 @@
 
 ## 開発
 
-JDK 17、Android SDK 36、Build Tools 36.0.0、NDK 27.3.13750724、CMake 3.22.1。ANDROID_HOME を設定し、リポジトリの Gradle Wrapper を使う。アプリには認証用の環境変数やサーバーの起動は不要。
+JDK 17、Android SDK 36、Build Tools 36.0.0、NDK 27.3.13750724、CMake 3.22.1。ANDROID_HOME を設定し、リポジトリの Gradle Wrapper を使う。以下の確認には Python 3 と PowerShell 7 も使用する。アプリには認証用の環境変数やサーバーの起動は不要。
 
 ```sh
-./gradlew test -x testReleaseUnitTest lintDebug :app:compileDebugAndroidTestKotlin
+./gradlew test lint :app:compileDebugAndroidTestKotlin
 python3 tools/check_opponent_baseline.py
 pwsh -NoProfile -File scripts/check-boundaries.ps1
 ```

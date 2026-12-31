@@ -10,7 +10,7 @@ paths = [] if manual else subprocess.check_output(
 
 
 def changed(*prefixes):
-    return any(path.startswith(prefixes) for path in paths)
+    return any(path.startswith(prefixes) and not path.endswith("/README.md") for path in paths)
 
 
 full = manual or changed(".github/workflows/ci.yml", "scripts/ci-scope.py")

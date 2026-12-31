@@ -43,7 +43,7 @@ jobs:
             bash scripts/release-candidate.sh unsigned
           else
             pwsh -NoProfile -File scripts/check-boundaries.ps1
-            ./gradlew test -x testReleaseUnitTest lintDebug :app:compileDebugAndroidTestKotlin
+            ./gradlew test lint :app:compileDebugAndroidTestKotlin
           fi
 
       - uses: actions/setup-node@v6
