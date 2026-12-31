@@ -22,10 +22,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.othello.Chapter
 import com.example.othello.R
+import com.example.othello.board.ActiveMatches
 import com.example.othello.events.RealEventRoute
 import com.example.othello.opponents.OpponentPhotobook
 import com.example.othello.opponents.catalog.OpponentPackSnapshot
-import com.example.othello.opponents.catalog.PlayerKey
 import com.example.othello.opponents.match.OpponentMatchRoute
 import com.example.othello.startup.AppContent
 import com.example.othello.startup.AppContentLoader
@@ -39,7 +39,7 @@ import com.example.othello.ui.appString
 private enum class CasualPage { PHOTOBOOK, MATCH, TIPS }
 
 @Composable
-internal fun HomeRoute(loader: AppContentLoader) {
+internal fun HomeRoute(loader: AppContentLoader, matches: ActiveMatches) {
     var request by remember { mutableIntStateOf(0) }
     var chapter by rememberSaveable { mutableStateOf(Chapter.HOME) }
     var loaded by remember(loader, request) { mutableStateOf<AppContent?>(null) }
@@ -66,16 +66,19 @@ internal fun HomeRoute(loader: AppContentLoader) {
     when (chapter) {
         Chapter.HOME -> HomeScreen(onUpdate = if (content.needsUpdate) update else null) { chapter = it }
         Chapter.EVENTS -> RealEventRoute(onBack = home, state = content.events, onUpdate = update)
-        Chapter.STUDY -> StudyRoute(onExit = { home() })
-        Chapter.CASUAL -> CasualRoute(content, update, home)
+        Chapter.STUDY -> StudyRoute(matches, onExit = { home() })
+        Chapter.CASUAL -> CasualRoute(content, matches, update, home)
     }
 }
 
 @Composable
-private fun CasualRoute(content: AppContent, onUpdate: () -> Unit, onBack: () -> Unit) {
-    var page by remember { mutableStateOf(CasualPage.PHOTOBOOK) }
-    var selected by remember { mutableStateOf<PlayerKey?>(null) }
-    val photobook = { page = CasualPage.PHOTOBOOK }
+private fun CasualRoute(content: AppContent, matches: ActiveMatches, onUpdate: () -> Unit, onBack: () -> Unit) {
+    var selected by remember { mutableStateOf(matches.opponent?.key) }
+    var page by remember { mutableStateOf(if (selected != null) CasualPage.MATCH else CasualPage.PHOTOBOOK) }
+    val photobook = {
+        matches.leave()
+        page = CasualPage.PHOTOBOOK
+    }
     BackHandler(enabled = page != CasualPage.PHOTOBOOK, onBack = photobook)
     when (page) {
         CasualPage.PHOTOBOOK -> OpponentPhotobook(
@@ -90,7 +93,7 @@ private fun CasualRoute(content: AppContent, onUpdate: () -> Unit, onBack: () ->
         )
         CasualPage.TIPS -> WinningTipsRoute(onBack = photobook)
         CasualPage.MATCH -> OpponentMatchRoute(
-            requireNotNull(content.opponents), selected, content.evaluation, onUpdate, photobook,
+            requireNotNull(content.opponents), selected, content.evaluation, matches, onUpdate, photobook,
         )
     }
 }

@@ -23,6 +23,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,6 +38,7 @@ import com.example.othello.R
 import com.example.othello.analysis.api.OfficialEvaluationAsset
 import com.example.othello.analysis.api.OpponentAiEngine
 import com.example.othello.analysis.edax.ProductionOpponentCandidateProvider
+import com.example.othello.board.ActiveMatches
 import com.example.othello.board.ScoreHeader
 import com.example.othello.board.localMatchStatusText
 import com.example.othello.board.rememberMatchState
@@ -45,8 +47,6 @@ import com.example.othello.designsystem.ChanrivaScreenHeader
 import com.example.othello.designsystem.ChanrivaSpacing
 import com.example.othello.game.Disc
 import com.example.othello.game.GameStatus
-import com.example.othello.match.LocalMatchController
-import com.example.othello.match.LocalMatchMode
 import com.example.othello.opponents.OpponentPhotobookAtmosphere
 import com.example.othello.opponents.OpponentProgressStore
 import com.example.othello.opponents.PhotobookPage
@@ -68,6 +68,7 @@ internal fun OpponentMatchRoute(
     opponents: OpponentPackSnapshot,
     selectedPlayer: PlayerKey?,
     evaluation: OfficialEvaluationAsset?,
+    matches: ActiveMatches,
     onUpdate: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -93,6 +94,7 @@ internal fun OpponentMatchRoute(
     val application = LocalContext.current.applicationContext as OthelloApplication
     androidx.compose.runtime.key(selectedPlayer) {
         OpponentMatchScreen(
+            matches = matches,
             installedPack = installed,
             player = player,
             evaluationData = evaluation,
@@ -105,6 +107,7 @@ internal fun OpponentMatchRoute(
 
 @Composable
 private fun OpponentMatchScreen(
+    matches: ActiveMatches,
     installedPack: InstalledOpponentPack,
     player: Player,
     evaluationData: OfficialEvaluationAsset,
@@ -116,13 +119,12 @@ private fun OpponentMatchScreen(
     val pack = installedPack.definition
     val playerKey = PlayerKey(pack.id, player.id)
     val opponentName = opponentText(player.name)
-    val controller = remember(player) {
-        LocalMatchController(LocalMatchMode.AI, Disc.BLACK, aiOpponentName = opponentName)
-    }
+    val session = remember(playerKey, matches) { matches.opponentFor(playerKey, opponentName) }
+    val controller = session.controller
     val engine = remember(player) { OpponentAiEngine(ProductionOpponentCandidateProvider()) }
     val presentationEngine = rememberOpponentPresentationEngine(playerKey)
     val presentationState by presentationEngine.state.collectAsState()
-    val highlightTracker = remember(player) { OpponentMatchHighlightTracker() }
+    val highlightTracker = session.highlights
     val coordinator = remember(controller, engine, player, evaluationData, presentationEngine, highlightTracker) {
         OpponentMatchCoordinator(
             match = controller,
@@ -136,12 +138,11 @@ private fun OpponentMatchScreen(
         )
     }
     val viewState = rememberMatchState(controller, persistence)
-    var observedMoveCount by remember(controller) { mutableStateOf(viewState.moves.size) }
-    var matchGeneration by remember { mutableStateOf(0) }
+    var observedMoveCount by remember(controller) { mutableIntStateOf(viewState.moves.size) }
+    var matchGeneration by remember { mutableIntStateOf(0) }
     var confirmResign by remember { mutableStateOf(false) }
     var confirmExit by remember { mutableStateOf(false) }
-    var handledRecordId by remember { mutableStateOf<String?>(null) }
-    var matchResult by remember(player) { mutableStateOf<OpponentMatchResult?>(null) }
+    var matchResult by session.result
     val saveStates by persistence.saveStates.collectAsState()
 
     DisposableEffect(coordinator, presentationEngine) {
@@ -171,8 +172,7 @@ private fun OpponentMatchScreen(
     }
     LaunchedEffect(viewState.completedRecord?.localId) {
         val record = viewState.completedRecord ?: return@LaunchedEffect
-        if (handledRecordId == record.localId) return@LaunchedEffect
-        handledRecordId = record.localId
+        if (matchResult != null) return@LaunchedEffect
 
         val outcome = record.humanOutcome()
         val won = outcome == OpponentMatchOutcome.WIN
@@ -198,7 +198,8 @@ private fun OpponentMatchScreen(
         presentationEngine.accept(OpponentPresentationEvent.Reset)
         highlightTracker.reset()
         controller.reset()
-        handledRecordId = null
+        session.memo = null
+        session.reviewing.value = false
         matchResult = null
         matchGeneration++
         confirmResign = false
@@ -213,13 +214,13 @@ private fun OpponentMatchScreen(
 
     // Keep this match and its persistence observer alive while reviewing the finished game.
     val completed = viewState.completedRecord
-    var reviewing by remember(completed?.localId) { mutableStateOf(false) }
-    var latestMemo by remember(completed?.localId) { mutableStateOf(completed?.memo) }
+    var reviewing by session.reviewing
     if (reviewing && completed != null) {
         StudyRoute(
-            initialReview = remember(completed, latestMemo) { completed.copy(memo = latestMemo) },
+            matches = matches,
+            initialReview = remember(completed, session.memo) { completed.copy(memo = session.memo) },
             onExit = { memo ->
-                latestMemo = memo
+                session.memo = memo
                 reviewing = false
             },
         )

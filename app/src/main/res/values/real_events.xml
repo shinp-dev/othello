@@ -6,8 +6,8 @@
     <string name="real_event_retrieved_date">Information retrieved: %1$s</string>
     <string name="real_event_discovered_title">Events found by Chanriva</string>
     <string name="real_event_discovered_supporting">Tournaments, meetups, and hands-on Othello events</string>
-    <string name="real_event_summary">Across %1$d prefectures · %2$d events</string>
-    <string name="real_event_more">See all %1$d events</string>
+    <string name="real_event_summary">Prefectures (%1$d) · Events (%2$d)</string>
+    <string name="real_event_more">See all events (%1$d)</string>
     <string name="real_event_less">Show fewer events</string>
     <string name="real_event_official_title">Find Japan Othello Association tournaments</string>
     <string name="real_event_official_supporting">Choose a region to check official tournaments and meetups on the association website.</string>

@@ -30,7 +30,7 @@ jobs:
             bash .github/scripts/capture-real-events.sh
             bash .github/scripts/capture-winning-tips.sh
             bash .github/scripts/capture-study-home.sh
-            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.example.othello.BoardImageImportInstrumentedTest,com.example.othello.OpponentResultDialogUiTest
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.example.othello.BoardImageImportInstrumentedTest,com.example.othello.OpponentResultDialogUiTest,com.example.othello.HomeNavigationAndroidTest
       - uses: actions/upload-artifact@v4
         if: always()
         with:
