@@ -19,10 +19,12 @@
 JDK 17、Android SDK 36、Build Tools 36.0.0、NDK 27.3.13750724、CMake 3.22.1。ANDROID_HOME を設定し、リポジトリの Gradle Wrapper を使う。アプリには認証用の環境変数やサーバーの起動は不要。
 
 ```sh
-./gradlew test :app:assembleDebug :app:assembleDebugAndroidTest
+./gradlew test -x testReleaseUnitTest lintDebug :app:compileDebugAndroidTestKotlin
 python3 tools/check_opponent_baseline.py
-./gradlew lint
+pwsh -NoProfile -File scripts/check-boundaries.ps1
 ```
+
+main 宛ての PR では変更した範囲を自動検査する。手元で APK を作るときは `./gradlew :app:assembleDebug`、リリース前の全件検査は [CI の使い分け](docs/release.md#ci-の使い分け) を参照。
 
 初回起動時に、対戦相手・リアルイベント・Edaxの標準評価データをまとめて準備する。取得には通信が必要。失敗時は「更新」で再試行できる。取得済みのデータ、端末内のふたり対局、手入力、棋譜・変化の表示と保存はオフラインでも使える。旧アカウントの削除窓口は「深く楽しむ → その他」にある。
 

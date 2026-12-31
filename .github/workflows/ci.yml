@@ -1,16 +1,53 @@
 name: CI
-on: [push, pull_request]
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: scope
+        name: Select checks
+        run: python3 scripts/ci-scope.py | tee -a "$GITHUB_OUTPUT"
+        shell: bash
+
       - uses: actions/setup-java@v5
+        if: steps.scope.outputs.android == 'true'
         with: { distribution: temurin, java-version: '17' }
       - uses: android-actions/setup-android@v4
-      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
+        if: steps.scope.outputs.android == 'true'
+      - if: steps.scope.outputs.android == 'true'
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
       - uses: gradle/actions/setup-gradle@v6
+        if: steps.scope.outputs.android == 'true'
+      - name: Android checks
+        if: steps.scope.outputs.android == 'true'
+        env:
+          RELEASE: ${{ steps.scope.outputs.release }}
+        run: |
+          python3 tools/check_opponent_baseline.py
+          if [[ "$RELEASE" == true ]]; then
+            bash scripts/release-candidate.sh unsigned
+          else
+            pwsh -NoProfile -File scripts/check-boundaries.ps1
+            ./gradlew test -x testReleaseUnitTest lintDebug :app:compileDebugAndroidTestKotlin
+          fi
+
       - uses: actions/setup-node@v6
+        if: steps.scope.outputs.node == 'true'
         with:
           node-version: '22'
           cache: npm
@@ -18,31 +55,38 @@ jobs:
             cloudflare-admin/package-lock.json
             cloudflare-people-play/package-lock.json
             landing-page/package-lock.json
-      - run: npm ci --prefix cloudflare-admin
-      - run: npm run typecheck --prefix cloudflare-admin
-      - run: npm test --prefix cloudflare-admin
-      - run: npm ci --prefix cloudflare-people-play
-      - run: npm run typecheck --prefix cloudflare-people-play
-      - run: npm test --prefix cloudflare-people-play
-      - run: npm run dry-run --prefix cloudflare-people-play
-      - run: npm ci --prefix landing-page
-      - run: npm run lint --prefix landing-page
-      - run: npm test --prefix landing-page
-      - run: npm run typecheck --prefix landing-page
-      - run: ./gradlew test
-      - run: ./gradlew lint
-      - run: ./gradlew assembleDebug
-      - run: ./gradlew :app:compileDebugAndroidTestKotlin
-      - run: python tools/check_opponent_baseline.py
-      - run: pwsh ./scripts/check-boundaries.ps1
-      - run: pwsh ./scripts/check-sql-security.ps1
-      - run: ./gradlew assembleRelease bundleRelease
-      - run: pwsh ./scripts/check-release-contents.ps1
-      - run: pwsh ./scripts/check-release-contents.ps1 -ArtifactPath app/build/outputs/bundle/release/app-release.aab
+      - name: Admin worker
+        if: steps.scope.outputs.admin == 'true'
+        working-directory: cloudflare-admin
+        run: |
+          npm ci
+          npm test
+      - name: People play worker
+        if: steps.scope.outputs.people == 'true'
+        working-directory: cloudflare-people-play
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run dry-run
+      - name: Landing page
+        if: steps.scope.outputs.landing == 'true'
+        working-directory: landing-page
+        run: |
+          npm ci
+          npm run lint
+          npm test
+          npm run typecheck
+
+      - if: steps.scope.outputs.sql == 'true'
+        run: pwsh -NoProfile -File scripts/check-sql-security.ps1
       - id: supabase_cli
+        if: steps.scope.outputs.db == 'true'
         uses: supabase/setup-cli@v2
         with: { version: 2.101.0 }
-      - run: supabase start
-      - run: supabase test db
+      - if: steps.scope.outputs.db == 'true'
+        run: |
+          supabase start
+          supabase test db
       - if: always() && steps.supabase_cli.outcome == 'success'
         run: supabase stop
