@@ -24,6 +24,6 @@
 
 ### 双葉のアイコン
 
-白黒の石と双葉の[透過原画](source/sprout.png)は、このアプリ向けに画像生成で作成したもの。背景色は Android の `ic_launcher_background` を共通で使う。リポジトリ直下で `node store-assets/render.cjs --icons-only` を実行すると、Sharp で Android の可変・通常・丸型、Google Play 用、LP 用をまとめて再生成できる。LP の app-icon.png と Play の 512 px 画像は同一で、ヘッダーとファビコンは 128 px の brand.png を使う。
+白黒の石と双葉の[透過原画](source/sprout.png)は、このアプリ向けに画像生成で作成したもの。背景色は Android の `ic_launcher_background` を共通で使う。リポジトリ直下で `node store-assets/render.cjs --icons-only` を実行すると、Sharp で Android の前景、Google Play 用、LP 用をまとめて再生成できる。Android は最小 API 26 のため、通常と丸型で同じ[アダプティブアイコン](../app/src/main/res/mipmap-anydpi/ic_launcher.xml)を使う。テーマ適用時の[単色版](../app/src/main/res/drawable/ic_launcher_monochrome.xml)はベクターで白石を輪郭、黒石を塗りで表す。原画の形を変える場合は単色版も確認する。LP の app-icon.png と Play の 512 px 画像は同一で、ヘッダーとファビコンは 128 px の brand.png を使う。
 
 公開前に丸型の表示で双葉が切れないこと、通常の起動アイコンとストア画像が同じ意匠であることを確認する。対局相手としてのひよこやうさぎは紹介画像に残す。

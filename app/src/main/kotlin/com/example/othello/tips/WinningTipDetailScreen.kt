@@ -14,7 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -37,13 +36,12 @@ internal fun WinningTipDetailScreen(
     onNext: () -> Unit,
 ) {
     val tip = winningTips[tipIndex]
-    val screenWidth = LocalConfiguration.current.screenWidthDp
-    val boardMaxSize = when {
-        screenWidth <= 320 -> 230.dp
-        screenWidth <= 360 -> 254.dp
-        else -> 278.dp
-    }
-    Box(Modifier.fillMaxSize().background(TipsPaper), contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(TipsPaper), contentAlignment = Alignment.TopCenter) {
+        val boardMaxSize = when {
+            maxWidth <= 320.dp -> 230.dp
+            maxWidth <= 360.dp -> 254.dp
+            else -> 278.dp
+        }
         Column(
             Modifier.widthIn(max = 560.dp).fillMaxSize().statusBarsPadding().navigationBarsPadding()
                 .testTag("winning-tips-paper-detail"),

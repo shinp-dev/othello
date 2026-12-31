@@ -38,9 +38,7 @@ import com.example.othello.board.localMatchStatusText
 import com.example.othello.board.rememberMatchState
 import com.example.othello.designsystem.ChanrivaDangerButton
 import com.example.othello.designsystem.ChanrivaSpacing
-import com.example.othello.game.Disc
 import com.example.othello.match.LocalMatchController
-import com.example.othello.match.LocalMatchMode
 import com.example.othello.storage.LocalGameRecordPersistenceCoordinator
 import com.example.othello.storage.LocalRecordSaveStatus
 import com.example.othello.ui.appString
@@ -48,11 +46,11 @@ import com.example.othello.ui.localizeUserMessage
 
 @Composable
 internal fun TwoPlayerMatchScreen(
+    controller: LocalMatchController,
     persistence: LocalGameRecordPersistenceCoordinator,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
-    val controller = remember { LocalMatchController(mode = LocalMatchMode.HUMAN, humanDisc = Disc.BLACK) }
     val viewState = rememberMatchState(controller, persistence)
     var confirmResign by remember { mutableStateOf(false) }
     var confirmRestart by remember { mutableStateOf(false) }

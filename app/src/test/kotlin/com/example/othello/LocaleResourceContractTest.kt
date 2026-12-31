@@ -1,65 +1,61 @@
 package com.example.othello
 
 import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Test
+import org.w3c.dom.Element
+import org.w3c.dom.NodeList
 
 class LocaleResourceContractTest {
-    private val defaultFile = File("src/main/res/values/strings.xml")
-    private val japaneseFile = File("src/main/res/values-ja/strings.xml")
-    private val englishOverrideStringsFile = File("src/main/res/values-en/strings.xml")
-    private val localeConfig = File("src/main/res/xml/locales_config.xml")
+    private val xml = DocumentBuilderFactory.newInstance().newDocumentBuilder()
 
     @Test
-    fun defaultResourcesAreEnglishAndJapaneseUsesValuesJa() {
-        val defaultText = defaultFile.readText()
-        val japaneseText = japaneseFile.readText()
+    fun supportedLocalesAreJapaneseAndEnglishAndAppCompatPersistsTheChoice() {
+        val manifest = xml.parse(File("src/main/AndroidManifest.xml"))
+        val app = manifest.getElementsByTagName("application").elements().single()
+        assertEquals("@xml/locales_config", app.getAttribute("android:localeConfig"))
+        val config = xml.parse(File("src/main/res/xml/locales_config.xml"))
+        val locales = config.getElementsByTagName("locale").elements().map { it.getAttribute("android:name") }
+        assertEquals(setOf("ja", "en"), locales.toSet())
 
-        assertTrue("<string name=\"language_setting\">Language</string>" in defaultText)
-        assertTrue("<string name=\"language_setting\">言語</string>" in japaneseText)
-        assertTrue("<string name=\"local_match_to_move\">%1\$s to move</string>" in defaultText)
-        assertTrue("<string name=\"local_match_to_move\">%1\$sの手番</string>" in japaneseText)
-        assertTrue("<string name=\"local_match_resigned\">%1\$s resigned</string>" in defaultText)
-        assertTrue("<string name=\"local_match_resigned\">%1\$sが投了しました</string>" in japaneseText)
-        assertTrue("<string name=\"saving_variation\">Saving…</string>" in defaultText)
-        assertTrue("<string name=\"saving_variation\">保存中…</string>" in japaneseText)
-        assertTrue("<string name=\"variation_saved\">Saved</string>" in defaultText)
-        assertTrue("<string name=\"variation_saved\">保存済み</string>" in japaneseText)
-        assertTrue(englishOverrideStringsFile.isFile)
-        val englishOverrides = readStrings(englishOverrideStringsFile)
-        englishOverrides.forEach { (id, value) ->
-            assertEquals(readStrings(defaultFile).getValue(id), value, id)
+        val service = app.getElementsByTagName("service").elements().single {
+            it.getAttribute("android:name") == "androidx.appcompat.app.AppLocalesMetadataHolderService"
         }
+        val storage = service.getElementsByTagName("meta-data").elements().single {
+            it.getAttribute("android:name") == "autoStoreLocales"
+        }
+        assertEquals("true", storage.getAttribute("android:value"))
     }
 
     @Test
-    fun supportedLocalesAreExactlyJapaneseAndEnglish() {
-        val localeNames = Regex("""<locale android:name="([^"]+)"\s*/>""")
-            .findAll(localeConfig.readText())
-            .map { it.groupValues[1] }
-            .toSet()
-
-        assertEquals(setOf("ja", "en"), localeNames)
-    }
-
-    @Test
-    fun japaneseAndEnglishResourcesHaveMatchingIdsAndFormatArguments() {
-        val english = readStrings(defaultFile)
-        val japanese = readStrings(japaneseFile)
-
+    fun translatedStringsMatchDefaultKeysAndFormatArguments() {
+        val english = readStrings("values")
+        val japanese = readStrings("values-ja")
+        assertEquals("Language", english["language_setting"])
+        assertEquals("言語", japanese["language_setting"])
         assertEquals(english.keys, japanese.keys)
-        assertEquals("Analyze Any Position", english["position_review"])
-        assertEquals("任意盤面から検討", japanese["position_review"])
         english.forEach { (id, value) ->
             assertEquals(formatArguments(value), formatArguments(japanese.getValue(id)), id)
         }
+        readStrings("values-en").forEach { (id, value) ->
+            assertEquals(english.getValue(id), value, id)
+        }
     }
 
-    private fun readStrings(file: File): Map<String, String> =
-        Regex("""<string\s+name="([^"]+)"[^>]*>(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)
-            .findAll(file.readText())
-            .associate { it.groupValues[1] to it.groupValues[2] }
+    private fun readStrings(directory: String): Map<String, String> = buildMap {
+        File("src/main/res/$directory").listFiles().orEmpty().filter { it.extension == "xml" }.forEach { file ->
+            val strings = xml.parse(file).getElementsByTagName("string").elements()
+            for (string in strings) {
+                if (string.getAttribute("translatable") == "false") continue
+                val id = string.getAttribute("name")
+                assertTrue(put(id, string.textContent) == null, "Duplicate string $id in $directory")
+            }
+        }
+    }
+
+    private fun NodeList.elements(): List<Element> = (0 until length).map { item(it) as Element }
 
     private fun formatArguments(value: String): List<String> =
         Regex("""%\d+\$[a-zA-Z]""").findAll(value).map { it.value }.sorted().toList()

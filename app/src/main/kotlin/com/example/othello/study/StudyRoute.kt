@@ -21,6 +21,7 @@ import com.example.othello.OthelloApplication
 import com.example.othello.analysis.edax.EdaxDataManager
 import com.example.othello.analysis.edax.EdaxSettingsStore
 import com.example.othello.analysis.edax.ProductionAnalysisEngine
+import com.example.othello.board.ActiveMatches
 import com.example.othello.designsystem.StudyTheme
 import com.example.othello.records.LocalGameRecord
 import com.example.othello.review.PositionReviewRecord
@@ -57,14 +58,15 @@ private data class PositionReviewWorkspace(
 
 @Composable
 internal fun StudyRoute(
+    matches: ActiveMatches,
     initialReview: LocalGameRecord? = null,
     onExit: (String?) -> Unit,
 ) {
-    StudyTheme { StudyContent(initialReview, onExit) }
+    StudyTheme { StudyContent(matches, initialReview, onExit) }
 }
 
 @Composable
-private fun StudyContent(initialReview: LocalGameRecord?, onExit: (String?) -> Unit) {
+private fun StudyContent(matches: ActiveMatches, initialReview: LocalGameRecord?, onExit: (String?) -> Unit) {
     val context = LocalContext.current
     val openLink = rememberExternalLink()
     val application = context.applicationContext as OthelloApplication
@@ -80,7 +82,13 @@ private fun StudyContent(initialReview: LocalGameRecord?, onExit: (String?) -> U
     val localRecordPersistence = application.localGameRecordPersistence.coordinator
     val localRecordSaveStates by localRecordPersistence.saveStates.collectAsState()
     var destination by remember(initialReview?.localId) {
-        mutableStateOf(if (initialReview == null) StudyDestination.STUDY_HOME else StudyDestination.REVIEW)
+        mutableStateOf(
+            when {
+                initialReview != null -> StudyDestination.REVIEW
+                matches.twoPlayer != null -> StudyDestination.TWO_PLAYER
+                else -> StudyDestination.STUDY_HOME
+            },
+        )
     }
     var selectedReviewInput by remember(initialReview?.localId) {
         mutableStateOf(initialReview?.toReviewInput(context))
@@ -110,6 +118,7 @@ private fun StudyContent(initialReview: LocalGameRecord?, onExit: (String?) -> U
                 onExit(selectedReviewInput?.localMemo)
             else -> {
                 if (destination == StudyDestination.REVIEW) selectedReviewInput = null
+                if (destination == StudyDestination.TWO_PLAYER) matches.leave()
                 destination = parent
             }
         }
@@ -129,7 +138,10 @@ private fun StudyContent(initialReview: LocalGameRecord?, onExit: (String?) -> U
                     localRecordPersistence.retry(failed.localId)
                 }
             },
-            onLocalHumanStart = { destination = StudyDestination.TWO_PLAYER },
+            onLocalHumanStart = {
+                matches.startTwoPlayer()
+                destination = StudyDestination.TWO_PLAYER
+            },
             onPositionReview = { destination = StudyDestination.POSITION_REVIEW_HOME },
             onTheoryExploration = { destination = StudyDestination.THEORY_EXPLORATION },
             onGameRecords = { destination = StudyDestination.GAME_RECORDS },
@@ -144,6 +156,7 @@ private fun StudyContent(initialReview: LocalGameRecord?, onExit: (String?) -> U
         Box(Modifier.fillMaxSize()) {
             when (destination) {
                 StudyDestination.TWO_PLAYER -> TwoPlayerMatchScreen(
+                    controller = checkNotNull(matches.twoPlayer),
                     persistence = localRecordPersistence,
                     onBack = goBack,
                 )

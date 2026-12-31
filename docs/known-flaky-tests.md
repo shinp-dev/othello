@@ -1,4 +1,4 @@
-# Known Flaky Tests
+# 実行ごとに結果が変わったテストの記録
 
 この文書は、同一コードでもGitHub Actionsの実行ごとに成功・失敗が変動したテストを記録し、Actionsの履歴だけに依存せず、再発状況と対応方針を追跡するための台帳です。
 
@@ -17,12 +17,13 @@
 - `Monitoring`: 初回または限定的な発生を記録し、再発を監視している。
 - `Issue Opened`: 再発または継続的な影響を確認し、恒久修正用Issueを作成している。
 - `Resolved`: 恒久修正を適用し、そのIssue、PR、commit、確認結果を記録している。
+- `Retired` は機能廃止で対象テストがなくなり、現行版での監視を終了した記録。
 
 ## Entries
 
 ### FT-001 — Lost move transcript synchronization
 
-**Status:** `Monitoring`
+**Status:** `Retired`
 
 **Test:** `OnlineMatchControllerTest.lostMoveCommandConvergesThroughOneTurnTranscriptSync`
 
@@ -61,11 +62,11 @@
 
 **Current action:**
 
-現時点では製品コード・テストコードとも変更せず、再発を監視する。同じテストが再発した場合はIssueを作成し、実時間5ms／100msへの依存をやめて、Coroutineのテストスケジューラ（`runTest`、`advanceTimeBy`、`advanceUntilIdle`など）で決定的に制御できるテストへの変更を検討する。
+[PR #136](https://github.com/shinp-dev/othello/pull/136) による端末版への整理で、対象のオンライン対局とそのテストはアプリから外れた。現行のふたり対局は1台の端末内で動作する。
 
-**Related Issue / PR:** Issueなし（再発時に作成予定）、[PR #41](https://github.com/shinp-dev/othello/pull/41)
+**Related Issue / PR:** [PR #41](https://github.com/shinp-dev/othello/pull/41)
 
-**Resolution:** 未解決。`Monitoring`として再発を追跡する。CIの再実行成功は恒久対策とは扱わない。
+**Resolution:** 機能廃止に伴い監視終了。旧版の同期問題について修正の確認はしていない。
 
 ## Entry template
 
@@ -74,7 +75,7 @@
 ```markdown
 ### FT-NNN — Short description
 
-**Status:** `Monitoring` / `Issue Opened` / `Resolved`
+**Status:** `Monitoring` / `Issue Opened` / `Resolved` / `Retired`
 
 **Test:** `TestClass.testMethod`
 

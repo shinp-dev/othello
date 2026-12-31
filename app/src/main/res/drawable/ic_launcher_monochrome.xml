@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Outline the two light discs so the board still reads under a single tint. -->
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M34,48a9,9 0,1 0,18 0a9,9 0,1 0,-18 0
+                          M37,48a6,6 0,1 0,12 0a6,6 0,1 0,-12 0
+                          M55,48a9,9 0,1 0,18 0a9,9 0,1 0,-18 0
+                          M34,69a9,9 0,1 0,18 0a9,9 0,1 0,-18 0
+                          M55,69a9,9 0,1 0,18 0a9,9 0,1 0,-18 0
+                          M58,69a6,6 0,1 0,12 0a6,6 0,1 0,-12 0" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M62.5,42 L62.5,37 C57,38 54,35 53,31 C58,29 62,31 63.5,34 C65,29 69,27 75,28 C74,34 71,37 65.5,36 L65.5,42 Z" />
+</vector>

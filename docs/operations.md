@@ -6,7 +6,7 @@
 
 ## 人と楽しむ ― リアルイベント
 
-1. [chanriva-events](https://github.com/shinp-dev/chanriva-events) の作業ブランチで `events.json` に主催者の案内を確認した大会・体験会を追加する。詳細画面から主催者の外部サイトへ移動する。アプリ内に申込者情報は持たない。連盟の地域別情報は別リンクがあるので重複掲載しない。
+1. [chanriva-events](https://github.com/shinp-dev/chanriva-events) の作業ブランチで [events.json](https://github.com/shinp-dev/chanriva-events/blob/main/events.json) に主催者の案内を確認した大会・体験会を追加する。詳細画面から主催者の外部サイトへ移動する。アプリ内に申込者情報は持たない。連盟の地域別情報は別リンクがあるので重複掲載しない。
 2. 次の例の各値を実際の情報で置き換える。末尾の2項目は任意。既存の7項目だけなら開催日当日まで表示する。
 
 ```json
@@ -28,7 +28,7 @@
 3. `date` は初日、`endDate` は最終日、`retrievedDate` は主催者の案内を最後に確認した日。すべて日本時間の年月日。表示は掲載時から `endDate` と `displayUntil` の早い方の当日まで。例では2月18日まで表示され、19日から自動で隠れる。旧版にも伝わるよう、申込締切は主催者ページにも記載があることを確認する。
 4. `python -m json.tool events.json` で構文を確認し、都道府県コードが文字列の `01`〜`47`、日付順が妥当、リンクが主催者サイトに開くことを点検する。全体は500件・256 KiB 以内。承認後、検証端末でアプリのプロセスを再起動し、[配信 JSON](https://raw.githubusercontent.com/shinp-dev/chanriva-events/main/events.json) とアプリの一覧・詳細・外部リンクを照合する。
 
-[イベント画面](../app/src/main/kotlin/com/example/othello/events/RealEventScreen.kt) は都道府県コード、開催日、名称の順に表示する。壊れた項目は除外し、取得失敗・全件不正時は保存済みの有効な情報を使う。キャッシュは OS が消去する場合があり、外部リンクには通信が必要。空配列 `[]` は正しい「掲載なし」としてキャッシュも空になる。掲載停止や訂正は端末が再取得するまで反映されない。期限は画面復帰時と日本時間の深夜0時にも確認する。
+[イベント画面](../app/src/main/kotlin/com/example/othello/events/RealEventScreen.kt) は開催日、都道府県コード、イベント名の順に並べる。最初の4件を表示し、5件以上なら全件表示に切り替えられる。壊れた項目は除外し、取得失敗・全件不正時は保存済みの有効な情報を使う。キャッシュは OS が消去する場合があり、外部リンクには通信が必要。空配列 `[]` は正しい「掲載なし」としてキャッシュも空になる。掲載停止や訂正は端末が再取得するまで反映されない。期限は画面復帰時と日本時間の深夜0時にも確認する。
 
 不具合時は `adb logcat -s ChanrivaEvents` を見る。`INVALID_FEED` は書式・件数、`FETCH_FAILED` は通信と配信先、`CACHE_READ_FAILED` と `CACHE_WRITE_FAILED` は端末の保存状態を確認する。直すときは最後に正常だった JSON を基に、終了済み・中止済みの情報を再掲載しないよう差分を確認する。
 

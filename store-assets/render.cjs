@@ -32,15 +32,6 @@ async function renderIcons() {
   // The adaptive canvas is 108 dp. Keep the leaves inside the central 66 dp circle.
   await tile(432, '#00000000').composite([{ input:await mark(204) }])
     .toFile(res+'/drawable-nodpi/ic_launcher_foreground.png');
-  const mask = Buffer.from('<svg width="512" height="512"><circle cx="256" cy="256" r="256" fill="white"/></svg>');
-  const round = await tile(512, background).composite([
-    { input:await mark(374) }, { input:mask, blend:'dest-in' }
-  ]).png().toBuffer();
-  for (const [density, size] of Object.entries({mdpi:48,hdpi:72,xhdpi:96,xxhdpi:144,xxxhdpi:192})) {
-    const dir = res+'/mipmap-'+density;
-    await sharp(square).resize(size).toFile(dir+'/ic_launcher.png');
-    await sharp(round).resize(size).toFile(dir+'/ic_launcher_round.png');
-  }
 }
 
 // Legal position after d3 c5 c6 e3 f5 e6 c4 d2 f3 f4 c3 b4 b5 e2.

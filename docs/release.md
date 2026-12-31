@@ -12,9 +12,16 @@
 
 本人の旧端末の「アプリ情報」の Build 表示、または当時の提出用 AAB とビルドログを取得できた場合は、埋込 SHA と Git 履歴を照合する。dirty や不明の表示ではコミットだけから完全再現できない。インストール済みの分割 APK とアップロード用 AAB は別のファイル。証明書も Play のアプリ署名とアップロード鍵を区別する。
 
+## CI の使い分け
+
+- 普段は main 宛ての PR で [CI](../.github/workflows/ci.yml) が差分を検査する。同じ PR に追記すると古い実行は中止する。push 単独やマージ後には実行しないため、main へ直接 push せず PR を使う。
+- [変更箇所の判定](../scripts/ci-scope.py) は、Android、公式サイト、各 Worker、SQL、ローカル DB を分け、共有データに関わる検査も選ぶ。文書のみの変更は判定だけで終了する。通常の Android 変更は JVM・debug 単体テスト、Lint、端末テストのコンパイル、依存境界、同梱コンテンツを検査する。Gradle・ネイティブ・リリース手順の変更時は未署名の候補作成まで行う。
+- リリース前は GitHub Actions → CI → Run workflow で対象ブランチを選び、未署名 APK・AAB と Web・サーバーを含む全件を検査する。CI 自体を変更した PR でも全件が走る。署名、公開、本番 DB への接続は行わない。
+- 実際の配信パックは [別リポジトリを用意して検査](opponent-packs.md) する。CI に配信元がない場合、該当の2件はスキップされる。画面の配置・操作は手動の [Android screen checks](../.github/workflows/android-screens.yml) と [実機の確認表](stabilization.md) で確認する。
+
 ## 候補を作る
 
-リポジトリ直下、変更のない専用ブランチで作業する。環境は [README](../README.md) に加え Bash、Python 3、PowerShell 7 が必要。CI は push／PR でアプリ・Web・旧版向けサービスの検査を行う。CI の成功だけで Play へは提出されない。
+リポジトリ直下、変更のない専用ブランチで作業する。環境は [README](../README.md) に加え Bash、Python 3、PowerShell 7 が必要。CI で作成した一時ファイルは配信用に使わず、確認したコミットで以下を行う。
 
 1. `bash scripts/release-candidate.sh unsigned` を実行。署名用の環境変数を渡さない。debug APK はテスト用端末の新規インストールに限る。署名が異なる Play 版は上書きできない。既存データがある端末ではアンインストールしない。
 2. 端末で [確認表](stabilization.md) を実施する。リリース構成は R8 とリソース縮小を有効にしている。JNI・評価ファイルの展開・画像読込・棋譜復元を最適化後のビルドでも確認する。

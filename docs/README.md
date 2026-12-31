@@ -1,6 +1,6 @@
 # 現行設計と資料の入口
 
-本書と [運用](operations.md)・[配信](opponent-packs.md)・[リリース](release.md) が端末版の仕様。旧版関連のサーバーや移行資料は文末に分離している。
+日常の更新は [対戦相手](opponent-packs.md) と [リアルイベント](operations.md) の手順を参照。アプリ本体を変更するときはこのページで実装を探し、[リリース手順](release.md) と [実機確認表](stabilization.md#配信前に実機で確認すること) を使う。
 
 ## 画面から実装を探す
 
@@ -22,7 +22,7 @@
 | 理論探求 | [study/theory](../app/src/main/kotlin/com/example/othello/study/theory/) | TheoryExplorationScreen、TheoryExplorationBoard |
 | 対局・検討・共通設定 | [study/settings](../app/src/main/kotlin/com/example/othello/study/settings/) | MatchSettingsScreen、ReviewSettingsScreen、CommonSettingsScreen |
 | 言語、情報、旧アカウント削除 | [study/about](../app/src/main/kotlin/com/example/othello/study/about/) | MoreScreen、AppInfoScreens |
-| 盤面・操作・終局記録の監視 | [board](../app/src/main/kotlin/com/example/othello/board/) | CoordinateBoard、BoardSteps、MatchState |
+| 盤面・操作・終局記録の監視 | [board](../app/src/main/kotlin/com/example/othello/board/) | CoordinateBoard、BoardSteps、ActiveMatches、MatchState |
 | 共通表示、外部リンク | [ui](../app/src/main/kotlin/com/example/othello/ui/) | PaperPage、PageHeader、ExternalLink |
 | 端末保存・破損行の退避 | [storage](../app/src/main/kotlin/com/example/othello/storage/) | LocalGameRecordPersistence、StoreFiles と各 FileStore |
 
@@ -33,6 +33,12 @@
 - 「深く楽しむ」の各画面は `StudyRoute` の戻る処理を共有する。共通設定は呼び出し元へ戻る。レビューは棋譜一覧または元の動物対戦結果に戻る。直接開いたレビューではメモを結果画面へ返す。
 - 盤面入力は手入力、画像または JSON に対応する。画像は端末内で正方形に切り抜いた8×8の明暗を判定する。読み取り後は石と手番を確認する。傾き・遠近・反射の自動補正は行わない。
 - ルールは `core/game`、共通 UI は `core/designsystem`、対局は `feature/match`、保存形式は `feature/records`、検討は `feature/review`、理論探求は `feature/theory`。エンジンの契約は `analysis/api`、Edax と評価データの実装は `analysis/edax` に置く。認証と Research 同意の照会は行わない。
+
+## 対局中に画面が作り直される場合
+
+[ActiveMatches](../app/src/main/kotlin/com/example/othello/board/ActiveMatches.kt) は画面サイズの変更などで Activity が再作成されても、同一プロセス内の対局と「待った」の履歴を保持する。動物戦では相手の ID と結果も保持し、画面を開き直しただけで初勝利を再判定しない。AI の思考は旧画面で中断し、必要な場合は新しい画面で同じ局面からやり直す。
+
+対局を抜けると保持を終了する。プロセス終了や端末再起動をまたいで途中局面を自動保存する機能はない。終局した棋譜は従来通り端末のファイルに保存する。
 
 ## 盤面下の操作と配色
 
@@ -56,6 +62,8 @@
 
 同じ棋譜でも、開いた入口で使うデータが決まる。初回の取得失敗などで標準データがない場合、検討用の追加分を動物対戦に流用しない。
 
+詳細は [Edax ビルド](05_解析エンジン/Edaxビルド.md)、[任意盤面の自動解析](05_解析エンジン/盤面検討自動解析.md)、[理論探求](05_解析エンジン/理論探求設計.md) を参照。
+
 ## 引継ぎ時に変えない値
 
 | データ | 保存先と互換性 |
@@ -67,6 +75,14 @@
 
 端末内データはアンインストール・ストレージ初期化で失われる。端末間同期、旧サーバー棋譜の新規取得、旧オンライン機能への接続は提供しない。削除手続き用サイト、管理 Worker、研究データの同意・収集・集計機能を残している。サーバー側の削除・停止は別途判断する。
 
+## 端末のバックアップと移行
+
+[マニフェスト](../app/src/main/AndroidManifest.xml) ではクラウドバックアップを無効にしている。Android 12 以降で OS が端末間の直接転送を許可する場合は [転送対象一覧](../app/src/main/res/xml/data_extraction_rules.xml) に限定する。対象は棋譜・変化、任意盤面、理論探求のセッション、攻略状況、対局・検討用の設定、手動で読み込んだ評価データ・定石。配信パック、イベント情報、標準評価データ、解析キャッシュは必要時に再取得・再作成する。
+
+機種変更時の移行可否は端末や OS による。旧端末のデータは移行結果を確認するまで消さない。手動で追加したファイルは原本も保管する。保存先を変更する際は、旧データの読み込みと転送対象を一緒に見直す。
+
 ## 旧版の運営を引き継ぐ場合
+
+旧版の問い合わせや障害対応では、まず [外部サービスごとの依存関係](operations.md#外部サービスを縮小する順番) を確認する。本番の稼働状況や設定は管理画面・実行履歴で別途確認する。
 
 [サーバー対局資料](02_オンライン対局/)・[研究データ](03_研究データ/)・[レーティング](04_レーティング/)・[インフラ](06_基盤・外部サービス/)・[過去の資料](09_履歴/) は、旧クライアントとサーバー互換性のための記録。日常のアプリ開発では参照不要。[旧版一式](https://github.com/shinp-dev/othello/tree/8c9765e4dc2e874d6a53997457ff00dcbd51ac4b/docs)。

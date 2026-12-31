@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.othello.analysis.api.OfficialEvaluationAsset
+import com.example.othello.board.ActiveMatches
 import com.example.othello.designsystem.OthelloTheme
 import com.example.othello.opponents.OpponentPhotobook
 import com.example.othello.opponents.catalog.OpponentPackSnapshot
@@ -40,6 +41,7 @@ class OpponentPhotobookEntryUiTest {
                     OpponentMatchRoute(
                         opponents, selected,
                         OfficialEvaluationAsset("fixture", "a".repeat(64)),
+                        matches = remember { ActiveMatches() },
                         onUpdate = {},
                         onBack = { selected = null },
                     )
@@ -62,6 +64,7 @@ class OpponentPhotobookEntryUiTest {
                     OpponentPackSnapshot(listOf(pack)),
                     PlayerKey(pack.definition.id, "removed"),
                     null,
+                    matches = remember { ActiveMatches() },
                     onUpdate = {},
                     onBack = {},
                 )

@@ -187,7 +187,7 @@
     <string name="xz_license">XZ for Java: 0BSD License</string>
 
     <string name="open_record">Open Game Record</string>
-    <string name="move_count">%1$d moves</string>
+    <string name="move_count">Moves (%1$d)</string>
 
     <string name="edax_engine_unavailable">The Edax analysis engine is unavailable.</string>
     <string name="analysis_data_not_set">Evaluation data for Analysis has not been set.</string>
@@ -222,7 +222,7 @@
     <string name="local_record_saved">Local Game Record saved.</string>
     <string name="local_record_save_failed">Could not save the local Game Record.</string>
     <string name="local_record_saving">Saving local Game Record…</string>
-    <string name="local_record_operation_failed">Could not update %1$d local Game Record(s).</string>
+    <string name="local_record_operation_failed">Failed local Game Record updates (%1$d)</string>
     <string name="retry_record_operation">Retry update</string>
 
     <string name="black_checked">✓ Black</string>
@@ -240,12 +240,12 @@
     <string name="game_records_note">Game Records saved on this device.</string>
 
     <string name="game_records_load_failed">Could not load Offline Game Records.</string>
-    <string name="game_records_warning_quarantine">Some Offline Game Records could not be loaded (%1$d quarantined).</string>
-    <string name="game_records_warning_recovery">Some Offline Game Records could not be loaded (%1$d awaiting recovery).</string>
+    <string name="game_records_warning_quarantine">Unreadable Offline Game Records quarantined (%1$d)</string>
+    <string name="game_records_warning_recovery">Unreadable Offline Game Records awaiting recovery (%1$d)</string>
     <string name="game_records_delete_failed">Could not delete the Offline Game Record.</string>
     <string name="memo_save_failed">Could not save the memo.</string>
     <string name="analysis_not_started">Analysis has not started.</string>
-    <string name="legal_moves_analyzed">Analyzed %1$d legal moves.</string>
+    <string name="legal_moves_analyzed">Legal moves analyzed (%1$d)</string>
     <string name="discard_variation">Discard variation</string>
     <string name="save_variation_local">Save variation</string>
     <string name="saving_variation">Saving…</string>

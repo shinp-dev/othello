@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <!-- Keep cloud backup disabled, including data left by earlier versions. -->
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
+    </cloud-backup>
+    <!-- Some devices permit local migration despite allowBackup=false.
+         Only keep user data. Downloaded packs and the official evaluator are reacquired. -->
+    <device-transfer>
+        <include domain="file" path="local-game-records.jsonl" />
+        <include domain="file" path="position-reviews.jsonl" />
+        <include domain="file" path="theory-exploration-session.json" />
+        <include domain="file" path="analysis/edax/slots/default" />
+        <include domain="sharedpref" path="standard-ai-progress.xml" />
+        <include domain="sharedpref" path="chanriva_display_settings.xml" />
+        <include domain="sharedpref" path="chanriva_audio_settings.xml" />
+        <include domain="sharedpref" path="edax-analysis.xml" />
+    </device-transfer>
+</data-extraction-rules>
