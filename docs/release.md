@@ -6,7 +6,7 @@
 |---|---|---|
 | 旧配信版 | 0.2.2 / 6 | [Play Console の配信記録](https://play.google.com/console/u/0/developers/7702253686862009178/app/4974766140261225641/tracks/4698543106253256138/releases/4/details)。11月26日の記録。現在の全トラック最大値は提出前に再照合する。 |
 | 着手時の main | 0.2.1 / 5 | [8c9765e の設定](https://github.com/shinp-dev/othello/blob/8c9765e4dc2e874d6a53997457ff00dcbd51ac4b/app/build.gradle.kts)。12月5日。 |
-| 今回の候補 | 0.3.0 / 7（仮） | [設定](../app/build.gradle.kts)。配信前に全トラックと下書きの最大 code より大きいことを確認する。使用済みなら番号変更後に再度ビルドする。 |
+| 製品版 | 0.3.0 / 7 | 2027年1月1日に Play Console の「100%・Play で公開中」を確認。最低対応コードは [7](../landing-page/wrangler.toml)。提出した AAB の SHA と Git の対応は未照合。 |
 
 2026年12月29日に GitHub の120ブランチの到達可能な履歴で app/build.gradle.kts の変更を調査。0.2.2 / 6 の設定、タグ、GitHub Releases は見つからなかった。Actions 成果物名453件にも該当する APK / AAB はなかった。[11月22日の画面](https://github.com/shinp-dev/othello/blob/52dc176/app/src/main/kotlin/com/example/othello/StandardModeNavigation.kt#L526-L560) は2パック固定。当日の該当コミットは 0.2.1 / 5 で、これを配信版と断定できない。
 
@@ -15,7 +15,7 @@
 ## CI の使い分け
 
 - 普段は main 宛ての PR で [CI](../.github/workflows/ci.yml) が差分を検査する。同じ PR に追記すると古い実行は中止する。push 単独やマージ後には実行しないため、main へ直接 push せず PR を使う。
-- [変更箇所の判定](../scripts/ci-scope.py) は、Android、公式サイト、各 Worker、SQL、ローカル DB を分け、共有データに関わる検査も選ぶ。文書のみの変更は判定だけで終了する。通常の Android 変更は JVM・debug 単体テスト、Lint、端末テストのコンパイル、依存境界、同梱コンテンツを検査する。Gradle・ネイティブ・リリース手順の変更時は未署名の候補作成まで行う。
+- [変更箇所の判定](../scripts/ci-scope.py) は、Android、公式サイト、管理 Worker、SQL、ローカル DB を分け、共有データに関わる検査も選ぶ。文書のみの変更は判定だけで終了する。通常の Android 変更は JVM・debug 単体テスト、Lint、端末テストのコンパイル、依存境界、同梱コンテンツを検査する。Gradle・ネイティブ・リリース手順の変更時は未署名の候補作成まで行う。
 - リリース前は GitHub Actions → CI → Run workflow で対象ブランチを選び、未署名 APK・AAB と Web・サーバーを含む全件を検査する。CI 自体を変更した PR でも全件が走る。署名、公開、本番 DB への接続は行わない。
 - 実際の配信パックは [別リポジトリを用意して検査](opponent-packs.md) する。CI に配信元がない場合、該当の2件はスキップされる。画面の配置・操作は手動の [Android screen checks](../.github/workflows/android-screens.yml) と [実機の確認表](stabilization.md) で確認する。
 

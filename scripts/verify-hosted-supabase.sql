@@ -1,6 +1,4 @@
--- Run in the hosted project's SQL Editor after every migration through 030 has been applied.
--- Every value in hosted_contract must be true. protocol1_compatibility is informational:
--- legacy objects may remain during coexistence, but they are not Protocol 2 success criteria.
+-- Check hosted_contract after retirement. Research collection policy has its own approval cycle.
 select
 jsonb_build_object(
   'protocol2_release_status_enum', coalesce((
@@ -146,52 +144,13 @@ jsonb_build_object(
          'publish_match_signal_v2', 'run_match_maintenance_v2'
        )
   ), false),
-  'protocol2_authenticated_execute',
-    coalesce(has_function_privilege('authenticated',
-      to_regprocedure('public.enqueue_or_match_v2(uuid)'), 'EXECUTE'), false)
-    and coalesce(has_function_privilege('authenticated',
-      to_regprocedure('public.claim_active_match_v2()'), 'EXECUTE'), false)
-    and coalesce(has_function_privilege('authenticated',
-      to_regprocedure('public.cancel_waiting_v2(uuid)'), 'EXECUTE'), false)
-    and coalesce(has_function_privilege('authenticated',
-      to_regprocedure('public.get_release_match_state_v2(uuid)'), 'EXECUTE'), false)
-    and coalesce(has_function_privilege('authenticated',
-      to_regprocedure('public.ack_match_started_v2(uuid,integer)'), 'EXECUTE'), false)
-    and coalesce(has_function_privilege('authenticated',
-      to_regprocedure('public.abandon_match_v2(uuid)'), 'EXECUTE'), false)
-    and coalesce(has_function_privilege('authenticated',
-      to_regprocedure('public.resume_match_v2(uuid,integer)'), 'EXECUTE'), false)
-    and coalesce(has_function_privilege('authenticated',
-      to_regprocedure('public.reconcile_match_v2(uuid)'), 'EXECUTE'), false)
-    and coalesce(has_function_privilege('authenticated',
-      to_regprocedure('public.submit_match_result_v2(uuid,uuid,text,text,text,jsonb)'),
-      'EXECUTE'), false)
-    and coalesce(has_function_privilege('authenticated',
-      to_regprocedure('public.publish_match_signal_v2(uuid,text,text,integer,integer)'),
-      'EXECUTE'), false),
-  'protocol2_anon_execute_blocked',
-    not coalesce(has_function_privilege('anon',
-      to_regprocedure('public.enqueue_or_match_v2(uuid)'), 'EXECUTE'), true)
-    and not coalesce(has_function_privilege('anon',
-      to_regprocedure('public.claim_active_match_v2()'), 'EXECUTE'), true)
-    and not coalesce(has_function_privilege('anon',
-      to_regprocedure('public.cancel_waiting_v2(uuid)'), 'EXECUTE'), true)
-    and not coalesce(has_function_privilege('anon',
-      to_regprocedure('public.get_release_match_state_v2(uuid)'), 'EXECUTE'), true)
-    and not coalesce(has_function_privilege('anon',
-      to_regprocedure('public.ack_match_started_v2(uuid,integer)'), 'EXECUTE'), true)
-    and not coalesce(has_function_privilege('anon',
-      to_regprocedure('public.abandon_match_v2(uuid)'), 'EXECUTE'), true)
-    and not coalesce(has_function_privilege('anon',
-      to_regprocedure('public.resume_match_v2(uuid,integer)'), 'EXECUTE'), true)
-    and not coalesce(has_function_privilege('anon',
-      to_regprocedure('public.reconcile_match_v2(uuid)'), 'EXECUTE'), true)
-    and not coalesce(has_function_privilege('anon',
-      to_regprocedure('public.submit_match_result_v2(uuid,uuid,text,text,text,jsonb)'),
-      'EXECUTE'), true)
-    and not coalesce(has_function_privilege('anon',
-      to_regprocedure('public.publish_match_signal_v2(uuid,text,text,integer,integer)'),
-      'EXECUTE'), true),
+  'online_client_functions_closed', not exists (
+    select 1 from pg_proc p
+     where p.pronamespace = 'public'::regnamespace
+       and (p.proname like '%match%' or p.proname like '%waiting%' or p.proname like '%rating%')
+       and (has_function_privilege('authenticated', p.oid, 'EXECUTE')
+         or has_function_privilege('anon', p.oid, 'EXECUTE'))
+  ),
   'protocol2_maintenance_service_only',
     coalesce(has_function_privilege('service_role',
       to_regprocedure('public.run_match_maintenance_v2(integer)'), 'EXECUTE'), false)
@@ -272,11 +231,16 @@ jsonb_build_object(
          access_list.privilege
        ), true)
     ),
-  'protocol2_participant_reads',
-    coalesce(has_table_privilege('authenticated',
-      to_regclass('public.match_results_v2'), 'SELECT'), false)
-    and coalesce(has_table_privilege('authenticated',
-      to_regclass('public.match_signals_v2'), 'SELECT'), false),
+  'online_tables_closed', not exists (
+    select 1 from pg_class c
+     where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+       and (c.relname like '%match%' or c.relname like 'rating%'
+         or c.relname in ('game_records','user_game_records','play_profiles','play_display_names'))
+       and (has_any_column_privilege('authenticated', c.oid, 'SELECT, INSERT, UPDATE, REFERENCES')
+         or has_any_column_privilege('anon', c.oid, 'SELECT, INSERT, UPDATE, REFERENCES')
+         or has_table_privilege('authenticated', c.oid, 'DELETE, TRUNCATE, TRIGGER')
+         or has_table_privilege('anon', c.oid, 'DELETE, TRUNCATE, TRIGGER'))
+  ),
   'protocol2_raw_evidence_private',
     not coalesce(has_table_privilege('authenticated',
       to_regclass('public.match_start_acks_v2'), 'SELECT'), true)
@@ -305,17 +269,9 @@ jsonb_build_object(
   'protocol2_signal_sequence_private',
     not coalesce(has_sequence_privilege('authenticated',
       to_regclass('public.match_signals_v2_id_seq'), 'USAGE'), true),
-  'protocol2_notifications_realtime', exists (
-    select 1
-      from pg_publication_tables
-     where pubname = 'supabase_realtime'
-       and schemaname = 'public' and tablename = 'match_notifications'
-  ),
-  'protocol2_signals_realtime', exists (
-    select 1
-      from pg_publication_tables
-     where pubname = 'supabase_realtime'
-       and schemaname = 'public' and tablename = 'match_signals_v2'
+  'online_realtime_closed', not exists (
+    select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public'
+      and tablename in ('match_signaling','match_notifications','match_signals_v2')
   )
 ) || jsonb_build_object(
   'verification_retired',
@@ -391,9 +347,6 @@ jsonb_build_object(
            'research_private.batch_fail_aggregation(bigint,uuid,text)'::regprocedure
          ])
     ),
-  'research_collection_disabled', exists (
-    select 1 from research_private.policy_versions where is_active and not collection_enabled
-  ),
   'research_private_acl',
     not has_schema_privilege('authenticated', 'research_private', 'USAGE')
     and not has_schema_privilege('anon', 'research_private', 'USAGE')
@@ -416,34 +369,15 @@ jsonb_build_object(
        and column_name in ('black_rating_at_start', 'white_rating_at_start')
     having count(*) = 2
   ),
-  'ratings_select', has_table_privilege('authenticated', 'public.ratings', 'SELECT'),
-  'history_select', has_table_privilege('authenticated', 'public.rating_history', 'SELECT'),
-  'records_select', has_table_privilege('authenticated', 'public.game_records', 'SELECT'),
+  'legacy_signal_sequence_closed', not has_sequence_privilege('authenticated', 'public.match_signaling_id_seq', 'USAGE'),
+  'account_deletion_available', has_function_privilege('authenticated', 'public.request_account_deletion()', 'EXECUTE')
+    and has_function_privilege('service_role', 'public.prepare_account_deletion(uuid)', 'EXECUTE')
+    and has_function_privilege('service_role', 'public.complete_account_deletion(uuid)', 'EXECUTE'),
   'profile_free_text_retired', not exists (
     select 1 from information_schema.columns
      where table_schema = 'public' and table_name = 'profiles'
        and column_name in ('display_name', 'created_at', 'updated_at')
   )
 ) as hosted_contract,
-jsonb_build_object(
-  'match_signaling_table', to_regclass('public.match_signaling') is not null,
-  'match_signaling_realtime', exists (
-    select 1
-      from pg_publication_tables
-     where pubname = 'supabase_realtime'
-       and schemaname = 'public' and tablename = 'match_signaling'
-  ),
-  'enqueue_or_match_rpc', to_regprocedure('public.enqueue_or_match()') is not null,
-  'ack_match_started_rpc',
-    to_regprocedure('public.ack_match_started(uuid)') is not null,
-  'submit_match_result_rpc',
-    to_regprocedure('public.submit_match_result(uuid,text,text,text,text,jsonb)') is not null,
-  'run_legacy_match_maintenance_rpc',
-    to_regprocedure('public.run_legacy_match_maintenance_v1(integer)') is not null,
-  'match_signaling_select', coalesce(has_table_privilege('authenticated',
-    to_regclass('public.match_signaling'), 'SELECT'), false),
-  'match_signaling_insert', coalesce(has_table_privilege('authenticated',
-    to_regclass('public.match_signaling'), 'INSERT'), false),
-  'match_signaling_sequence', coalesce(has_sequence_privilege('authenticated',
-    to_regclass('public.match_signaling_id_seq'), 'USAGE'), false)
-) as protocol1_compatibility;
+  (select count(*) from research_private.policy_versions where is_active) as active_research_policies,
+  (select bool_or(collection_enabled) from research_private.policy_versions where is_active) as research_collection_enabled;

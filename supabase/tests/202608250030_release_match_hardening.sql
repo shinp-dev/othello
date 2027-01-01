@@ -161,28 +161,20 @@ select ok(not exists (
      )
      and (not p.prosecdef or not coalesce(p.proconfig, '{}') @> array['search_path=""'])
 ), 'every release helper and RPC is SECURITY DEFINER with an empty search path');
-select ok(has_function_privilege('authenticated',
-  'public.enqueue_or_match_v2(uuid)', 'execute')
-  and has_function_privilege('authenticated',
-  'public.ack_match_started_v2(uuid,integer)', 'execute')
-  and has_function_privilege('authenticated',
-  'public.resume_match_v2(uuid,integer)', 'execute')
-  and has_function_privilege('authenticated',
-  'public.submit_match_result_v2(uuid,uuid,text,text,text,jsonb)', 'execute')
-  and has_function_privilege('authenticated',
-  'public.publish_match_signal_v2(uuid,text,text,integer,integer)', 'execute'),
-  'authenticated clients can execute only the intended release RPC surface');
-select ok(not has_function_privilege('anon',
-  'public.enqueue_or_match_v2(uuid)', 'execute')
-  and not has_function_privilege('anon',
-  'public.ack_match_started_v2(uuid,integer)', 'execute')
-  and not has_function_privilege('anon',
-  'public.resume_match_v2(uuid,integer)', 'execute')
-  and not has_function_privilege('anon',
-  'public.submit_match_result_v2(uuid,uuid,text,text,text,jsonb)', 'execute')
-  and not has_function_privilege('anon',
-  'public.publish_match_signal_v2(uuid,text,text,integer,integer)', 'execute'),
-  'anonymous callers cannot invoke release RPCs');
+-- Include both protocols and internal helpers, and report the exact signatures
+-- on failure. An extension can install its own pattern-matching functions.
+select is(array(
+  select p.oid::regprocedure::text from pg_proc p
+  where p.pronamespace = 'public'::regnamespace
+    and (p.proname like '%match%' or p.proname like '%waiting%' or p.proname like '%rating%')
+    and not exists (
+      select 1 from pg_depend d
+      where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e'
+    )
+    and (has_function_privilege('anon', p.oid, 'execute')
+      or has_function_privilege('authenticated', p.oid, 'execute'))
+  order by 1
+), array[]::text[], 'neither client role has access to matchmaking or ratings');
 select ok(not has_function_privilege('authenticated',
   'public.release_replay_game_v2(text)', 'execute')
   and not has_function_privilege('authenticated',
@@ -209,11 +201,11 @@ select ok(not has_table_privilege('authenticated',
   and not has_table_privilege('authenticated',
   'public.match_signals_v2', 'delete'),
   'signaling direct writes are revoked');
-select ok(has_table_privilege('authenticated',
+select ok(not has_table_privilege('authenticated',
   'public.match_signals_v2', 'select')
-  and has_table_privilege('authenticated',
+  and not has_table_privilege('authenticated',
   'public.match_results_v2', 'select'),
-  'participants have RLS-scoped reads for signaling and final results');
+  'no signaling or result reads remain');
 select ok(not has_table_privilege('authenticated',
   'public.match_result_claims_v2', 'select')
   and not has_table_privilege('authenticated',
@@ -222,11 +214,11 @@ select ok(not has_table_privilege('authenticated',
 select ok((select relrowsecurity from pg_class
   where oid = 'public.match_signals_v2'::regclass),
   'release signaling has RLS enabled');
-select ok(exists (
+select ok(not exists (
   select 1 from pg_publication_tables
-   where pubname = 'supabase_realtime'
-     and schemaname = 'public' and tablename = 'match_signals_v2'
-), 'release signaling is registered for Realtime');
+   where pubname = 'supabase_realtime' and schemaname = 'public'
+     and tablename in ('match_signals_v2', 'match_notifications', 'match_signaling')
+), 'retired channels publish no Realtime events');
 
 -- Deterministic replay -------------------------------------------------------
 
@@ -632,7 +624,7 @@ select set_config('request.jwt.claim.sub',
 create temporary table mm_matched on commit drop as
 select * from public.enqueue_or_match_v2(
   '20000000-0000-4000-8000-000000000302');
-grant select on mm_matched to authenticated;
+
 select ok((select matched and lifecycle_status = 'MATCHED'
   and negotiation_epoch = 0 and match_id is not null from mm_matched),
   'second protocol-2 caller atomically receives its assignment');
@@ -830,30 +822,16 @@ select throws_ok(
   'nonparticipant RESUME is rejected'
 );
 set local role authenticated;
-select is((select count(*)::integer from public.match_signals_v2
-  where match_id = (select match_id from mm_matched)), 0,
-  'signal RLS hides every row from a nonparticipant');
-reset role;
-select set_config('request.jwt.claim.sub', (select black_player::text
-  from public.matches where id = (select match_id from mm_matched)), false);
-set local role authenticated;
-select ok((select count(*) > 0 from public.match_signals_v2
-  where match_id = (select match_id from mm_matched)),
-  'signal RLS exposes current-epoch rows to a participant');
-select throws_ok(
-  $$insert into public.match_signaling(
-      match_id, sender_id, signal_type, sdp, protocol_version
-    ) values (
-      (select match_id from mm_matched), auth.uid(), 'OFFER',
-      'legacy-bypass', 1
-    )$$,
-  'P0001', 'legacy signaling participant required',
-  'protocol-2 participant cannot bypass publish limits through legacy signaling'
-);
+select throws_ok($$select * from public.enqueue_or_match()$$, '42501', null, 'v1 enqueue is closed');
+select throws_ok($$select * from public.enqueue_or_match_v2(gen_random_uuid())$$, '42501', null, 'v2 enqueue is closed');
+select throws_ok($$insert into public.match_signaling default values$$, '42501', null, 'no direct signaling writes');
+select throws_ok($$select * from public.match_signals_v2$$, '42501', null, 'no client access to match_signals_v2');
 reset role;
 
 -- Both data-channel acknowledgements activate; NORMAL replay finalizes once --
 
+select set_config('request.jwt.claim.sub', (select black_player::text
+  from public.matches where id = (select match_id from mm_matched)), false);
 create temporary table first_ack on commit drop as
 select * from public.ack_match_started_v2((select match_id from mm_matched));
 select ok((select lifecycle_status = 'MATCHED' and local_acked and not both_acked from first_ack),
@@ -967,16 +945,7 @@ select throws_ok(
 select set_config('request.jwt.claim.sub',
   '00000000-0000-4000-8000-000000000319', false);
 set local role authenticated;
-select is((select count(*)::integer from public.match_results_v2
-  where match_id = (select match_id from mm_matched)), 0,
-  'result RLS hides final fact from a nonparticipant');
-reset role;
-select set_config('request.jwt.claim.sub', (select black_player::text
-  from public.matches where id = (select match_id from mm_matched)), false);
-set local role authenticated;
-select is((select count(*)::integer from public.match_results_v2
-  where match_id = (select match_id from mm_matched)), 1,
-  'result RLS exposes final fact to a participant');
+select throws_ok($$select * from public.match_results_v2$$, '42501', null, 'no client access to match_results_v2');
 reset role;
 
 -- Server-owned forfeit/evidence/grace state machine --------------------------
