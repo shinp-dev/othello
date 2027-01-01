@@ -1,9 +1,7 @@
 name: Research batch
 
 on:
-  schedule:
-    # Avoid the top of the hour, where GitHub documents higher schedule delay.
-    - cron: '17,47 * * * *'
+  # Research collection is off. No automatic validation or aggregation.
   workflow_dispatch:
 
 permissions:
@@ -15,7 +13,7 @@ concurrency:
 
 jobs:
   run:
-    if: github.repository == 'shinp-dev/othello' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'shinp-dev/othello' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: research-production

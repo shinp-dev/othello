@@ -1,6 +1,6 @@
 # ちゃんりばの Supabase 検証環境と本番の確認
 
-[現行アプリのビルドと起動](../../README.md#開発環境と確認コマンド)には Supabase の設定もログインも不要。サーバーで維持する機能は旧アカウントの削除と Research。[外部サービスの管理](../operations.md#外部サービスの管理)に停止済みの機能と運用先をまとめている。
+[現行アプリのビルドと起動](../../README.md#開発環境と確認コマンド)には Supabase の設定もログインも不要。旧アカウントの削除と、削除時に研究参加履歴からアカウントとの対応を外す処理を維持する。Research の収集と定期集計は停止済み。[外部サービスの管理](../operations.md#外部サービスの管理)に停止済みの機能と運用先をまとめている。
 
 ## ローカルでの回帰テスト
 
@@ -37,7 +37,7 @@ Supabase の対象が `othello` であることを[プロジェクト参照](../
    | `account_deletion_available` | 旧利用者の削除依頼と管理用の準備・完了処理の権限が残っている |
    | `research_batch_role_limited`・`research_private_acl` | Research バッチの権限が限定され、非公開データが保護されている |
 
-2. `active_research_policies` と `research_collection_enabled` は独立した確認欄。2027年1月1日の本番確認値はそれぞれ `1` と `true`。新規環境の初期値とは区別し、[Research の運用方針](../03_研究データ/README.md)に従う。
+2. `active_research_policies` と `research_collection_enabled` は独立した確認欄。2027年1月2日の停止後は、それぞれ `1` と `false` が正常。`hosted_contract` がすべて `true` でも別に照合する。[Research の停止確認](../03_研究データ/研究データ運用.md)を参照。
 3. Supabase Cron で次の結果が1行、`active = false` であることを確認する。ジョブが見つからない場合は対象プロジェクトと履歴を照合する。
 
    ```sql

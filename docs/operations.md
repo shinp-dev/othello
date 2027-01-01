@@ -43,7 +43,7 @@
 | [管理用 `othello-admin`](../cloudflare-admin/src/index.ts)・Supabase Auth / DB | 維持 | [10分ごとの Cron](../cloudflare-admin/wrangler.toml) で旧アカウントの期限判定と削除依頼を処理する。対戦終了後も止めない。 |
 | [対戦専用 `chanriva-people-play`](../cloudflare-people-play/wrangler.jsonc) | 恒久停止 | 本番 URL・プレビュー URL ともにオフ。ルートなしが正常。Worker と Durable Objects の保存領域は残し、通常のリリースでは再デプロイしない。 |
 | Supabase の対戦機能・日次レート集計 | 恒久停止 | 旧クライアントのアクセスと対戦通知を停止。`daily-rating-snapshot` は無効のまま維持する。 |
-| [Research](03_研究データ/README.md) | サーバー機能を維持 | 同意・収集・集計と既存データを保持。[GitHub Actions](../.github/workflows/research-batch.yml) の設定は毎時17分・47分。アプリからの新規参加・集合統計閲覧は提供しない。端末内の検討・変化保存に同意照会は不要。 |
+| [Research](03_研究データ/README.md) | 収集・定期集計を停止 | 収集許可は無効、[GitHub Actions](../.github/workflows/research-batch.yml) は手動実行のみ。通常の運用では実行不要。旧アカウント削除時の対応解除は維持する。 |
 
 ### 旧版の問い合わせ対応
 
@@ -57,7 +57,14 @@
 - **Cloudflare** の Workers & Pages → `chanriva-people-play` → ドメインで本番・プレビューの両 URL を無効化し、一覧で「アクティブなルートはありません」を確認。独自ドメイン、追加ルート、Cron、キュー、メールトリガーはなし。停止時点の過去24時間は Worker の呼び出しと Room の WebSocket 送受信がいずれも0件。既存接続の残数は未確認。[終了応答のコード](../cloudflare-people-play/retired.mjs) はリポジトリ上の保護策で、本番は公開経路を閉じた。HTTP 410 の応答を本番の合格条件にしない。
 - **Supabase** では[対戦の停止](../supabase/migrations/20270101014232_retire_online_play.sql)と[旧補助関数の権限整理](../supabase/migrations/20270101015841_retire_legacy_match_helper_grants.sql)を適用。旧アプリから対戦用の関数19件・テーブル18件にアクセスできず、対戦通知3テーブルの Realtime 配信も停止したことを確認。日次レート集計は無効・実行中0件。停止作業でアカウント、棋譜、レート履歴、Research データを削除していない。[本番の読み取り確認](06_基盤・外部サービス/Supabase検証環境構築.md#本番の確認)を参照。
 - **旧アカウントの削除** は `othello-admin` の10分間隔の設定と、停止後2回の期限判定・依頼確認の HTTP 200 を確認。確認時の稼働版は手動配備の `1ca5de58`。main の更新と管理用 Worker の配備は別に追跡する。メール到達から実削除までの一連の動作は今回未検証。
-- **Research** の有効ポリシーは1件、収集許可は有効のまま。旧対戦の停止に伴う変更はない。実行状況は [Research batch の履歴](https://github.com/shinp-dev/othello/actions/workflows/research-batch.yml) で確認する。
+- **Research** は対戦終了時には収集許可が有効だった。翌日に次の対応を実施した。
+
+### Research の停止記録
+
+2027年1月2日（日本時間）に Supabase の有効ポリシーで `collection_enabled = false` を確認。検証待ち・集計中の処理は0件。GitHub Actions の毎時17分・47分の定期実行を廃止した。[実行履歴](https://github.com/shinp-dev/othello/actions/workflows/research-batch.yml) に新しい定期実行が増えないことが正常。
+
+- 本番 DB の研究用棋譜と提供記録、局面・着手、集計世代とその参照を削除し、対象の11テーブルがすべて空であることを確認した。旧対戦の元棋譜、研究参加・同意履歴、アカウントはこの作業で削除していない。
+- アプリは研究参加や集合統計を提供しない。端末の棋譜・検討・変化保存は Research から独立している。停止確認には[読み取り手順](03_研究データ/研究データ運用.md)を使う。
 
 ### 費用と変更管理
 
