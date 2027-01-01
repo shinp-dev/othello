@@ -31,7 +31,7 @@ Web削除APIはservice-role keyを持ちません。パスワードやaccess tok
 
 アカウントライフサイクルは、未確認登録を7日、確認済みで最終利用から365日経過したアカウントを削除処理の対象にします。どちらも`cloudflare-admin`の既存削除パイプラインへキューし、Web Workerから直接Authや個人データを削除しません。
 
-`/account-deletion/confirm`のメールリンク受付と、未確認登録・休眠アカウントの自動削除は、リポジトリ上の実装とmigrationが正本です。`202608180027_account_lifecycle.sql`は本番適用済みです。確認メール用Supabase Redirect URL登録、管理WorkerのCron実行確認、メールリンクE2Eが残っています。既存のメールアドレス＋パスワードによるWeb削除受付は別経路です。
+`/account-deletion/confirm`のメールリンク受付と、未確認登録・休眠アカウントの自動削除は、リポジトリ上の実装とmigrationが正本です。`202608180027_account_lifecycle.sql`は本番適用済みです。2027年1月1日に [管理用 Worker の10分間隔の Cron と定期確認の応答](../docs/operations.md#オンライン対戦の停止記録) を確認しました。確認メール用の Supabase Redirect URL 登録状況と、メールリンクから実削除までの一連の動作は未確認です。実削除のテストは検証環境の専用アカウントに限定します。既存のメールアドレス＋パスワードによるWeb削除受付は別経路です。
 
 ## 開発・検証
 
@@ -52,7 +52,7 @@ npm.cmd run build
 - Worker name: `chanriva`
 - production domain: `chanriva.shinp-studio.com`
 - tracked config: `wrangler.toml`
-- minimum supported Android version: `wrangler.toml`の非secret変数`ANDROID_MIN_VERSION_CODE`（正の整数）
+- 旧版の最低対応コードは [wrangler.toml](wrangler.toml) の `ANDROID_MIN_VERSION_CODE` で管理します。2027年1月1日に [本番 API](https://chanriva.shinp-studio.com/api/app-config) の応答で `android_min_version_code` が 7 であることを確認しました。[旧版の問い合わせ対応](../docs/operations.md#旧版の問い合わせ対応)を参照してください。
 - required runtime value: `SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY`はこのWorkerへ設定しない
 

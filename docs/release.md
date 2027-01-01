@@ -33,4 +33,4 @@
 - Play Console の要対応項目・対象 API・16 KB・Android vitals の DEX 最適化・データセーフティ・アカウント削除URL・プライバシー・ストア素材を再確認する。対象 SDK は36。チェック先は [対象 API](https://support.google.com/googleplay/android-developer/answer/11926878?hl=ja)、[16 KB](https://developer.android.com/guide/practices/page-sizes)、[DEX](https://developer.android.com/google/play/vitals/code-optimization)、[アカウント削除](https://support.google.com/googleplay/android-developer/answer/13327111?hl=ja)。
 - 配信権限を確認し、署名済み候補で内部テストと **旧版からの上書き更新** を行う。データ損失・起動不能・削除受付不能があれば配信を止める。復旧は配信の拡大を停止し、互換性を確認した修正版をより大きい code で提出する。
 - 本番は段階配信。公開後は配信トラック・時刻・実際の versionCode・提出ファイルのハッシュ・対応コミットを照合し記録する。承認されたソースのみタグ付けする。
-- main への反映で LP の自動デプロイが走り得る。アプリと公開情報が食い違わないよう、事前に連携設定と以前のデプロイへの復旧手順を確認する。旧版に必要な削除・起動設定・メールリンクを維持する。サービス縮小は[別判断](operations.md)。
+- main への反映で LP の自動デプロイが走り得る。アプリと公開情報が食い違わないよう、事前に連携設定と以前のデプロイへの復旧手順を確認する。旧版に必要な削除・起動設定・メールリンクを維持する。[停止済みの対戦専用 Worker](operations.md#外部サービスの管理) は配備対象から外す。旧版の最低対応コードを変える場合は、対象版の配信状況と既存利用者への影響を確認して承認を得る。

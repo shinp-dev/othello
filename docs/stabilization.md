@@ -2,12 +2,13 @@
 
 ## 再開するとき
 
-1. 対象コミットと [リリース手順](release.md) の版・署名を確認する。[PR #136](https://github.com/shinp-dev/othello/pull/136) でアプリ整理版と双葉アイコンを [main に統合](https://github.com/shinp-dev/othello/commit/6acb6a0184939bd8ebc9fbffa399a5dcd031fd01) した。以後の保守・CI の変更は [PR #137](https://github.com/shinp-dev/othello/pull/137) の差分とマージ状況を確認する。
+1. 対象コミットと [リリース手順](release.md) の版・署名を確認する。[PR #136](https://github.com/shinp-dev/othello/pull/136) でアプリ整理版と双葉アイコンを [main に統合](https://github.com/shinp-dev/othello/commit/6acb6a0184939bd8ebc9fbffa399a5dcd031fd01) した。[PR #137](https://github.com/shinp-dev/othello/pull/137) で画面再作成への対応とテスト・CI の整理を統合済み。0.3.0 公開後の[旧版対応と対戦停止](operations.md#外部サービスの管理)を確認する。
 2. [画面別の実装場所](README.md) と [CI の検査範囲](release.md#ci-の使い分け) を確認し、対象コミットで検査する。下記の過去の合格記録は新しいビルドの検証に流用しない。
 3. 旧配信版からの上書き更新を優先し、端末・版・ビルドの SHA と実機確認結果を記録する。Google Play の配信版は Play Console、公式サイトの反映状況は Cloudflare のデプロイ履歴と公開画面で確認する。公開・本番サービス変更は個別の承認を経て行う。
 
 ## 過去の検証記録
 
+- 2027年1月1日、[PR #139 の CI](https://github.com/shinp-dev/othello/actions/runs/53072691534) は新規環境の権限設定を補正した後に全工程合格。DB テストは5ファイル571件、本番の読み取り検査は62項目合格。旧版の実機での更新判定・上書き移行、提出 AAB と Git SHA の対応は未確認。
 - 2026年12月29日時点の検査用データは対戦相手6パック・13体、画像37枚。イベント20件のうち17件が掲載対象。[配信の検証方法](opponent-packs.md) を参照。
 - 実際の配信 ZIP と Edax を使用した Linux ホストでの全13体の自動対局は全件終局し、最初の検証で407手、再試験では413手のAI応手が合法。[再現手順](../tools/opponent-replay/README.md)。Android 実機や Google Play 経由の通信の検証を兼ねない。
 - 当時の確認では Robolectric API 36、日本語でホーム、フォトブック、イベント、ふたり対局、検討など7画面を描画。画面テスト4件（変化保存・読み戻しを含む）、画像テスト3件合格。ふたりで対局の画面から盤を切り出し、64マスの復元を確認。端末の写真や様々な照明条件は未検証。

@@ -26,7 +26,7 @@
 ## 保守・リリース
 
 - [画面から実装を探す](docs/README.md) ／ [起動時の準備](app/src/main/kotlin/com/example/othello/startup/AppContentLoader.kt) ／ [画面遷移](app/src/main/kotlin/com/example/othello/home/HomeRoute.kt)
-- [ビルド・署名・公開判断](docs/release.md) ／ [引継ぎ・実機確認](docs/stabilization.md) ／ [外部サービスの管理](docs/operations.md#外部サービスを縮小する順番)
+- [ビルド・署名・公開判断](docs/release.md) ／ [引継ぎ・実機確認](docs/stabilization.md) ／ [外部サービスの管理](docs/operations.md#外部サービスの管理) ／ [オンライン対戦の停止記録](docs/operations.md#オンライン対戦の停止記録)
 - [公式サイト](landing-page/README.md) ／ [Google Play・共有用画像](store-assets/README.md)
 
 ### 開発環境と確認コマンド
