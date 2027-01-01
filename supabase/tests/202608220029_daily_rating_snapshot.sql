@@ -11,7 +11,7 @@ select ok(exists (select 1 from pg_indexes where schemaname = 'public' and index
 select ok(exists (select 1 from pg_class where oid = 'public.rating_daily_snapshot'::regclass and relrowsecurity), 'snapshot uses RLS');
 select ok(exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'rating_daily_snapshot'
   and cmd = 'SELECT' and position('auth.uid() = user_id' in qual) > 0), 'snapshot select policy is owner scoped');
-select ok(has_table_privilege('authenticated', 'public.rating_daily_snapshot', 'select'), 'authenticated can select snapshots through RLS');
+select ok(not has_table_privilege('authenticated', 'public.rating_daily_snapshot', 'select'), 'snapshot access is retired');
 select ok(not has_table_privilege('authenticated', 'public.rating_daily_snapshot', 'insert')
   and not has_table_privilege('authenticated', 'public.rating_daily_snapshot', 'update')
   and not has_table_privilege('authenticated', 'public.rating_daily_snapshot', 'delete'), 'authenticated cannot write snapshots');
@@ -95,8 +95,8 @@ select ok(exists (select 1 from public.rating_daily_snapshot where user_id = '00
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000101', false);
 select set_config('request.jwt.claim.role', 'authenticated', false);
 set local role authenticated;
-select is((select count(*)::int from public.rating_daily_snapshot), 1, 'authenticated sees exactly the own snapshot row');
-select is((select count(*)::int from public.rating_daily_snapshot where user_id = '00000000-0000-0000-0000-000000000102'), 0, 'RLS hides another users snapshot row');
+select throws_ok($$select * from public.rating_daily_snapshot$$, '42501', null, 'snapshot reads are closed');
+select throws_ok($$select * from public.ratings$$, '42501', null, 'rating reads are closed');
 reset role;
 
 update public.ratings set current_rating = 2500 where user_id = '00000000-0000-0000-0000-000000000108';

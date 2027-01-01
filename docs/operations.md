@@ -32,17 +32,19 @@
 
 不具合時は `adb logcat -s ChanrivaEvents` を見る。`INVALID_FEED` は書式・件数、`FETCH_FAILED` は通信と配信先、`CACHE_READ_FAILED` と `CACHE_WRITE_FAILED` は端末の保存状態を確認する。直すときは最後に正常だった JSON を基に、終了済み・中止済みの情報を再掲載しないよう差分を確認する。
 
-## 外部サービスを縮小する順番
+## 0.3.0 公開後の外部サービス
 
-以下はリポジトリ上の依存関係。稼働状況・請求契約・実際の金額は未確認。アプリが認証不要になっても、既存利用者の削除依頼と旧版の通信は別に扱う。**サービス停止・本番設定変更・データ削除には事前承認が必要**。
+2027年1月1日に製品版 0.3.0 の公開と [起動設定](https://chanriva.shinp-studio.com/api/app-config) の最低対応コード 7 を確認した。旧版が更新を求めた場合は Google Play から上書き更新する。**サービス停止・本番設定変更・データ削除には事前承認が必要**。
 
 | 対象 | 維持する理由・縮小の判断 |
 | --- | --- |
 | GitHub、Edax 配布元 | 配信ファイルと初回の評価データ取得に必要。公開パスを維持し、配信失敗時は URL とリリース添付ファイルを確認する。 |
 | [LP Worker](../landing-page/README.md) と独自ドメイン | 法務ページ、設定案内、「深く楽しむ → その他 → 旧アカウントの削除手続き」からの [削除受付](https://chanriva.shinp-studio.com/account-deletion)、旧版の起動設定に必要。main 更新時の自動デプロイ設定にも注意。 |
-| Supabase Auth・DB、[管理 Worker](../cloudflare-admin/src/index.ts) | 既存アカウントの本人確認と削除依頼の処理を維持。[10分間隔の設定](../cloudflare-admin/wrangler.toml) では旧対局の後処理と削除処理が共存する。Worker 全体は止めず、将来縮小する場合は対局処理だけを切り分ける。 |
-| [オンライン対局 Worker と Durable Objects](../cloudflare-people-play/wrangler.jsonc) | 新版の通常利用には不要。最初の縮小候補。旧版接続数、進行中の対局、ルームの保存状態と復帰手順を確認する。利用が残る間は維持し、移行後にルートの停止を検討する。 |
+| Supabase Auth・DB、[管理 Worker](../cloudflare-admin/src/index.ts) | 既存アカウントの本人確認と削除依頼の処理を維持。[10分間隔の設定](../cloudflare-admin/wrangler.toml) でアカウントの期限判定と削除依頼だけを処理する。 |
+| [オンライン対局 Worker と Durable Objects](../cloudflare-people-play/wrangler.jsonc) | 対局・観戦・交流は提供終了。既存の保存領域を維持するためクラス名と移行履歴を残す。新規作成は不要。Cloudflare で専用 Worker の公開経路、プレビュー URL、稼働中の接続が残っていないかを確認する。他の Worker は停止しない。 |
 | Research の同意・収集・集計と [定期処理](../.github/workflows/research-batch.yml) | サーバー機能とデータを維持。端末の検討・変化保存に同意照会はない。設定上は毎時17分・47分に処理。待ち件数と実行時間を調べ、負荷が小さい場合のみ間隔の延長を検討する。処理の遅延と引き換えになる。 |
+
+[対局の停止処理](../supabase/migrations/20270101014232_retire_online_play.sql) は旧アプリからのアクセスと対戦通知を閉じ、棋譜やアカウントは保持する。Supabase Cron の `daily-rating-snapshot` は無効化済み。[本番の確認用 SQL](../scripts/verify-hosted-supabase.sql) でアクセスと通知の停止を確認する。Research の収集許可は別欄で確認する。停止時の有効ポリシーは1件で収集許可は有効のまま。これはアプリからの新規参加や集合統計の閲覧を有効にする設定ではない。
 
 請求確認時は Supabase のプラン・容量・転送量、Cloudflare のリクエスト・CPU・Durable Objects の時間とストレージ、Actions の実行時間、ドメイン更新料を照合する。処理停止だけで固定費が下がるとは限らない。稼働の有無は管理画面の利用実績・ジョブ履歴から確認する。
 

@@ -17,74 +17,13 @@ export default {
     return json({ error: "not found" }, 404);
   },
   scheduled(_controller: unknown, env: Env, context: ExecutionContextLike) {
-    context.waitUntil(runScheduledMaintenance(env));
+    context.waitUntil(runAccountMaintenance(env));
   },
 };
 
-async function runScheduledMaintenance(env: Env): Promise<void> {
-  const results = await Promise.allSettled([
-    queueExpiredAccountDeletions(env).then(() => processPendingAccountDeletions(env)),
-    runReleaseMatchMaintenance(env),
-    runLegacyMatchMaintenance(env),
-  ]);
-  const failures = results.flatMap((result, index) => result.status === "rejected"
-    ? [{ index, reason: result.reason }]
-    : []);
-  failures.forEach(({ index, reason }) => {
-    const detail = reason instanceof Error ? reason.message : String(reason);
-    console.error(`scheduled maintenance task ${index} failed: ${detail}`);
-  });
-  if (failures.length > 0) throw new AggregateError(failures.map(({ reason }) => reason), "scheduled maintenance failed");
-}
-
-/**
- * Terminalizes expired v2 matches before retention cleanup. The migration and this
- * caller ship together, but production deployment remains a separate coordinated cutover.
- */
-async function runReleaseMatchMaintenance(env: Env): Promise<void> {
-  const response = await supabase(env, "/rest/v1/rpc/run_match_maintenance_v2", {
-    method: "POST",
-    body: JSON.stringify({ p_limit: 100 }),
-  });
-  if (!response.ok) throw new Error(`match maintenance failed: ${response.status}`);
-  const payload = await response.json() as unknown;
-  const row = Array.isArray(payload) ? payload[0] : payload;
-  if (!isMaintenanceResult(row)) throw new Error("match maintenance returned an invalid response");
-  console.log(
-    `release match maintenance: terminalized=${row.terminalized_matches}, ` +
-    `signals=${row.deleted_signals}, queue=${row.deleted_queue_rows}`,
-  );
-  if (row.terminalized_matches >= 100) console.warn("release match maintenance reached its batch limit; backlog may remain");
-}
-
-/** Bounded protocol-1 coexistence cleanup; no legacy client RPC is changed. */
-async function runLegacyMatchMaintenance(env: Env): Promise<void> {
-  const response = await supabase(env, "/rest/v1/rpc/run_legacy_match_maintenance_v1", {
-    method: "POST",
-    body: JSON.stringify({ p_limit: 100 }),
-  });
-  if (!response.ok) throw new Error(`legacy match maintenance failed: ${response.status}`);
-  const payload = await response.json() as unknown;
-  const row = Array.isArray(payload) ? payload[0] : payload;
-  if (!isMaintenanceResult(row)) throw new Error("legacy match maintenance returned an invalid response");
-  console.log(
-    `legacy match maintenance: terminalized=${row.terminalized_matches}, ` +
-    `signals=${row.deleted_signals}, queue=${row.deleted_queue_rows}`,
-  );
-  if (row.terminalized_matches >= 100) console.warn("legacy match maintenance reached its batch limit; backlog may remain");
-}
-
-interface MaintenanceResult {
-  terminalized_matches: number;
-  deleted_signals: number;
-  deleted_queue_rows: number;
-}
-
-function isMaintenanceResult(value: unknown): value is MaintenanceResult {
-  if (typeof value !== "object" || value === null) return false;
-  const row = value as Record<string, unknown>;
-  return ["terminalized_matches", "deleted_signals", "deleted_queue_rows"]
-    .every(key => Number.isInteger(row[key]) && (row[key] as number) >= 0);
+async function runAccountMaintenance(env: Env): Promise<void> {
+  await queueExpiredAccountDeletions(env);
+  await processPendingAccountDeletions(env);
 }
 
 async function queueExpiredAccountDeletions(env: Env): Promise<void> {

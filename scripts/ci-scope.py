@@ -22,13 +22,12 @@ android = release or changed(
     "app/", "analysis/", "core/", "feature/", "scripts/check-boundaries.ps1", "tools/check_opponent_baseline.py",
 )
 admin = full or changed("cloudflare-admin/", "core/game/src/test/resources/research-validator-v1.properties")
-people = full or changed("cloudflare-people-play/", "protocol/people-play/")
 landing = full or changed("landing-page/")
 db = full or changed("supabase/")
 sql = db or changed("scripts/check-sql-security.ps1", ".github/workflows/research-batch.yml", "cloudflare-admin/src/index.ts")
 
 for name, enabled in {
-    "android": android, "release": release, "node": admin or people or landing,
-    "admin": admin, "people": people, "landing": landing, "sql": sql, "db": db,
+    "android": android, "release": release, "node": admin or landing,
+    "admin": admin, "landing": landing, "sql": sql, "db": db,
 }.items():
     print(f"{name}={str(enabled).lower()}")

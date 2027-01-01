@@ -35,10 +35,10 @@ select ok(not exists (select 1 from information_schema.columns where table_schem
 select ok(not has_table_privilege('authenticated', 'public.profiles', 'update'), 'authenticated has no table-wide profile update privilege');
 select ok(not has_table_privilege('authenticated', 'public.profiles', 'insert'), 'authenticated cannot create profile rows');
 select ok(not has_table_privilege('authenticated', 'public.profiles', 'delete'), 'authenticated cannot delete profile rows');
-select ok(has_table_privilege('authenticated', 'public.ratings', 'select'), 'authenticated can read RLS-scoped ratings');
+select ok(not has_table_privilege('authenticated', 'public.ratings', 'select'), 'retired clients cannot read ratings');
 select ok(not has_table_privilege('authenticated', 'public.ratings', 'update'), 'authenticated cannot update ratings');
-select ok(has_table_privilege('authenticated', 'public.rating_history', 'select'), 'authenticated can read RLS-scoped rating history');
-select ok(has_table_privilege('authenticated', 'public.game_records', 'select'), 'authenticated can read RLS-scoped game records');
+select ok(not has_table_privilege('authenticated', 'public.rating_history', 'select'), 'retired clients cannot read rating history');
+select ok(not has_table_privilege('authenticated', 'public.game_records', 'select'), 'retired clients cannot read game records');
 select ok(to_regprocedure('public.submit_verification_submission(uuid,text)') is null, 'retired verification submission RPC is absent');
 select ok(not exists (
   select 1 from pg_proc
@@ -47,12 +47,12 @@ select ok(not exists (
 ), 'retired verification review RPC is absent');
 select ok(to_regprocedure('public.get_account_deletion_evidence(uuid)') is null, 'account deletion has no retired evidence RPC dependency');
 select ok(to_regprocedure('public.mark_verification_evidence_deleted(uuid)') is null, 'retired evidence deletion marker RPC is absent');
-select ok(has_table_privilege('authenticated', 'public.match_signaling', 'select'), 'authenticated participants can read signaling');
-select ok(has_table_privilege('authenticated', 'public.match_signaling', 'insert'), 'authenticated participants can publish signaling');
+select ok(not has_table_privilege('authenticated', 'public.match_signaling', 'select'), 'retired participants cannot read signaling');
+select ok(not has_table_privilege('authenticated', 'public.match_signaling', 'insert'), 'retired participants cannot publish signaling');
 select ok(not has_table_privilege('authenticated', 'public.match_signaling', 'update'), 'authenticated cannot rewrite signaling');
 select ok(not has_table_privilege('authenticated', 'public.match_signaling', 'delete'), 'authenticated cannot delete signaling');
-select ok(has_table_privilege('authenticated', 'public.match_notifications', 'select'), 'authenticated can receive own match notifications');
-select ok(has_sequence_privilege('authenticated', 'public.match_signaling_id_seq', 'usage'), 'authenticated can allocate signaling identity values');
+select ok(not has_table_privilege('authenticated', 'public.match_notifications', 'select'), 'retired clients cannot receive match notifications');
+select ok(not has_sequence_privilege('authenticated', 'public.match_signaling_id_seq', 'usage'), 'retired clients cannot allocate signaling identity values');
 select ok(to_regclass('public.public_profiles') is null, 'retired public profile view is physically absent');
 select ok(not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'updated_at'), 'unused profile update timestamp is physically absent');
 select ok(not has_table_privilege('anon', 'public.profiles', 'select'), 'anon cannot read the base profile table');
@@ -62,7 +62,7 @@ select ok(exists (
      and column_name in ('black_rating_at_start', 'white_rating_at_start')
   having count(*) = 2
 ), 'matches store both server-owned rating snapshots');
-select ok(to_regprocedure('public.enqueue_or_match()') is not null, 'matchmaking exposes the release RPC');
+select ok(to_regprocedure('public.enqueue_or_match()') is not null, 'legacy RPC definition survives retirement');
 select ok(position('opponent_id uuid' in pg_get_function_result(to_regprocedure('public.enqueue_or_match()'))) > 0
   and position('opponent_rating integer' in pg_get_function_result(to_regprocedure('public.enqueue_or_match()'))) > 0,
   'matchmaking returns internal opponent identity and server-owned rating snapshot');
@@ -939,7 +939,7 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003
 select is((select count(*)::int from public.game_records where players @> array['00000000-0000-0000-0000-000000000003'::uuid]), 1, 'array containment finds a record where caller is black or white');
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', false);
 set role authenticated;
-select is((select count(*)::int from public.game_records), 0, 'record RLS hides other users games');
+select throws_ok($$select * from public.game_records$$, '42501', null, 'online records are not exposed to clients');
 reset role;
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data)
