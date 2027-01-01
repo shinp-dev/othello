@@ -161,13 +161,20 @@ select ok(not exists (
      )
      and (not p.prosecdef or not coalesce(p.proconfig, '{}') @> array['search_path=""'])
 ), 'every release helper and RPC is SECURITY DEFINER with an empty search path');
-select ok(not exists (
-  select 1 from pg_proc p
+-- Include both protocols and internal helpers, and report the exact signatures
+-- on failure. An extension can install its own pattern-matching functions.
+select is(array(
+  select p.oid::regprocedure::text from pg_proc p
   where p.pronamespace = 'public'::regnamespace
     and (p.proname like '%match%' or p.proname like '%waiting%' or p.proname like '%rating%')
+    and not exists (
+      select 1 from pg_depend d
+      where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e'
+    )
     and (has_function_privilege('anon', p.oid, 'execute')
       or has_function_privilege('authenticated', p.oid, 'execute'))
-), 'neither client role has access to matchmaking or ratings');
+  order by 1
+), array[]::text[], 'neither client role has access to matchmaking or ratings');
 select ok(not has_function_privilege('authenticated',
   'public.release_replay_game_v2(text)', 'execute')
   and not has_function_privilege('authenticated',
