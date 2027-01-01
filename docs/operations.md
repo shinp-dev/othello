@@ -32,19 +32,36 @@
 
 不具合時は `adb logcat -s ChanrivaEvents` を見る。`INVALID_FEED` は書式・件数、`FETCH_FAILED` は通信と配信先、`CACHE_READ_FAILED` と `CACHE_WRITE_FAILED` は端末の保存状態を確認する。直すときは最後に正常だった JSON を基に、終了済み・中止済みの情報を再掲載しないよう差分を確認する。
 
-## 0.3.0 公開後の外部サービス
+## 外部サービスの管理
 
-2027年1月1日に製品版 0.3.0 の公開と [起動設定](https://chanriva.shinp-studio.com/api/app-config) の最低対応コード 7 を確認した。旧版が更新を求めた場合は Google Play から上書き更新する。**サービス停止・本番設定変更・データ削除には事前承認が必要**。
+**2027年1月1日（日本時間）にオンライン対戦・観戦・交流・レートの提供を終了した。** 端末1台の「ふたりで対局」と動物対戦は引き続き利用できる。日常の更新は対戦相手とリアルイベントの2種類。
 
-| 対象 | 維持する理由・縮小の判断 |
-| --- | --- |
-| GitHub、Edax 配布元 | 配信ファイルと初回の評価データ取得に必要。公開パスを維持し、配信失敗時は URL とリリース添付ファイルを確認する。 |
-| [LP Worker](../landing-page/README.md) と独自ドメイン | 法務ページ、設定案内、「深く楽しむ → その他 → 旧アカウントの削除手続き」からの [削除受付](https://chanriva.shinp-studio.com/account-deletion)、旧版の起動設定に必要。main 更新時の自動デプロイ設定にも注意。 |
-| Supabase Auth・DB、[管理 Worker](../cloudflare-admin/src/index.ts) | 既存アカウントの本人確認と削除依頼の処理を維持。[10分間隔の設定](../cloudflare-admin/wrangler.toml) でアカウントの期限判定と削除依頼だけを処理する。 |
-| [オンライン対局 Worker と Durable Objects](../cloudflare-people-play/wrangler.jsonc) | 対局・観戦・交流は提供終了。既存の保存領域を維持するためクラス名と移行履歴を残す。新規作成は不要。Cloudflare で専用 Worker の公開経路、プレビュー URL、稼働中の接続が残っていないかを確認する。他の Worker は停止しない。 |
-| Research の同意・収集・集計と [定期処理](../.github/workflows/research-batch.yml) | サーバー機能とデータを維持。端末の検討・変化保存に同意照会はない。設定上は毎時17分・47分に処理。待ち件数と実行時間を調べ、負荷が小さい場合のみ間隔の延長を検討する。処理の遅延と引き換えになる。 |
+| 対象 | 状態 | 保守時の確認先 |
+| --- | --- | --- |
+| GitHub の配信元・Edax | 維持 | パックとイベントの配信 URL、標準評価データの取得先を維持する。 |
+| [公式サイト `chanriva`](../landing-page/README.md) | 維持 | 公式ドメイン、プライバシー、[旧アカウントの削除受付](https://chanriva.shinp-studio.com/account-deletion)、メールの戻り先、[旧版の起動設定](https://chanriva.shinp-studio.com/api/app-config) を維持する。main 更新で自動デプロイされ得る。 |
+| [管理用 `othello-admin`](../cloudflare-admin/src/index.ts)・Supabase Auth / DB | 維持 | [10分ごとの Cron](../cloudflare-admin/wrangler.toml) で旧アカウントの期限判定と削除依頼を処理する。対戦終了後も止めない。 |
+| [対戦専用 `chanriva-people-play`](../cloudflare-people-play/wrangler.jsonc) | 恒久停止 | 本番 URL・プレビュー URL ともにオフ。ルートなしが正常。Worker と Durable Objects の保存領域は残し、通常のリリースでは再デプロイしない。 |
+| Supabase の対戦機能・日次レート集計 | 恒久停止 | 旧クライアントのアクセスと対戦通知を停止。`daily-rating-snapshot` は無効のまま維持する。 |
+| [Research](03_研究データ/README.md) | サーバー機能を維持 | 同意・収集・集計と既存データを保持。[GitHub Actions](../.github/workflows/research-batch.yml) の設定は毎時17分・47分。アプリからの新規参加・集合統計閲覧は提供しない。端末内の検討・変化保存に同意照会は不要。 |
 
-[対局の停止処理](../supabase/migrations/20270101014232_retire_online_play.sql) は旧アプリからのアクセスと対戦通知を閉じ、棋譜やアカウントは保持する。Supabase Cron の `daily-rating-snapshot` は無効化済み。[本番の確認用 SQL](../scripts/verify-hosted-supabase.sql) でアクセスと通知の停止を確認する。Research の収集許可は別欄で確認する。停止時の有効ポリシーは1件で収集許可は有効のまま。これはアプリからの新規参加や集合統計の閲覧を有効にする設定ではない。
+### 旧版の問い合わせ対応
+
+- Google Play で製品版 **0.3.0（versionCode 7）** の100%公開を確認し、[PR #138](https://github.com/shinp-dev/othello/pull/138) で最低対応コードを7に変更した。更新判定が働く旧版では、端末内の棋譜や対局を開くにも Google Play からの上書き更新が必要。端末のデータを守るため、再インストールやストレージ消去を案内しない。
+- 旧サーバーからの棋譜の新規取得は終了した。端末に保存済みの棋譜と変化は[端末内データの扱い](README.md#引継ぎ時に変えない値)を参照。旧アカウントの削除は「深く楽しむ → その他 → 旧アカウントの削除手続き」から案内する。
+
+### オンライン対戦の停止記録
+
+2027年1月1日（日本時間）に [PR #139](https://github.com/shinp-dev/othello/pull/139) を main に反映。以下は作業時の実測と、再確認が必要になった場合の見方。
+
+- **Cloudflare** の Workers & Pages → `chanriva-people-play` → ドメインで本番・プレビューの両 URL を無効化し、一覧で「アクティブなルートはありません」を確認。独自ドメイン、追加ルート、Cron、キュー、メールトリガーはなし。停止時点の過去24時間は Worker の呼び出しと Room の WebSocket 送受信がいずれも0件。既存接続の残数は未確認。[終了応答のコード](../cloudflare-people-play/retired.mjs) はリポジトリ上の保護策で、本番は公開経路を閉じた。HTTP 410 の応答を本番の合格条件にしない。
+- **Supabase** では[対戦の停止](../supabase/migrations/20270101014232_retire_online_play.sql)と[旧補助関数の権限整理](../supabase/migrations/20270101015841_retire_legacy_match_helper_grants.sql)を適用。旧アプリから対戦用の関数19件・テーブル18件にアクセスできず、対戦通知3テーブルの Realtime 配信も停止したことを確認。日次レート集計は無効・実行中0件。停止作業でアカウント、棋譜、レート履歴、Research データを削除していない。[本番の読み取り確認](06_基盤・外部サービス/Supabase検証環境構築.md#本番の確認)を参照。
+- **旧アカウントの削除** は `othello-admin` の10分間隔の設定と、停止後2回の期限判定・依頼確認の HTTP 200 を確認。確認時の稼働版は手動配備の `1ca5de58`。main の更新と管理用 Worker の配備は別に追跡する。メール到達から実削除までの一連の動作は今回未検証。
+- **Research** の有効ポリシーは1件、収集許可は有効のまま。旧対戦の停止に伴う変更はない。実行状況は [Research batch の履歴](https://github.com/shinp-dev/othello/actions/workflows/research-batch.yml) で確認する。
+
+### 費用と変更管理
+
+サービス停止・本番設定変更・データ削除には事前承認が必要。
 
 請求確認時は Supabase のプラン・容量・転送量、Cloudflare のリクエスト・CPU・Durable Objects の時間とストレージ、Actions の実行時間、ドメイン更新料を照合する。処理停止だけで固定費が下がるとは限らない。稼働の有無は管理画面の利用実績・ジョブ履歴から確認する。
 

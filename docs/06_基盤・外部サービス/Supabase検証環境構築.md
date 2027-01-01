@@ -1,101 +1,51 @@
-# ちゃんりば Supabase検証環境構築
+# ちゃんりばの Supabase 検証環境と本番の確認
 
-この手順は、旧版のオンライン疎通確認用のSupabaseプロジェクトを同じ設定で作り直すためのメモです。現行の [アプリ本体のビルドや起動](../../README.md#開発環境と確認コマンド) にこの手順は不要です。
+[現行アプリのビルドと起動](../../README.md#開発環境と確認コマンド)には Supabase の設定もログインも不要。サーバーで維持する機能は旧アカウントの削除と Research。[外部サービスの管理](../operations.md#外部サービスの管理)に停止済みの機能と運用先をまとめている。
 
-## 課金ガード
+## ローカルでの回帰テスト
 
-- Organizationとプロジェクトは必ずFreeプランで作成する。
-- クレジットカード、請求先、有料アドオンは登録しない。
-- カード登録や有料プランが必須と表示された場合は、その場で中止する。
+Docker が動作する検証環境で、リポジトリ直下から [CI](../../.github/workflows/ci.yml) と同じ Supabase CLI の版を使う。ローカルの新規環境であれば、本番へのリンクや認証情報は不要。
 
-## プロジェクト作成値
-
-| 項目 | 値 |
-| --- | --- |
-| プロジェクト名 | `othello`（再作成時は任意の識別可能な名前でもよい） |
-| リージョン | Northeast Asia (Tokyo) / `ap-northeast-1` |
-| プラン／コンピュート | Free / nano |
-| データベース パスワード | `Generate a password`で生成し、リポジトリへ保存しない |
-| データAPIを有効化 | ON |
-| 新規テーブルの自動公開 | OFF |
-| 自動RLSを有効化 | ON |
-
-データ APIのテーブル権限は `202608090014_hosted_data_api_grants.sql` で明示するため、Dashboardの自動公開には依存しません。
-
-## データベース適用
-
-`supabase/migrations` のSQLをファイル名順にすべて適用します。CLIを使える環境では次を推奨します。
-
-```powershell
-supabase login
-supabase link --project-ref <project-ref>
-supabase db push
+```sh
+pwsh -NoProfile -File scripts/check-sql-security.ps1
+supabase start
+supabase test db
+supabase stop
 ```
 
-現在のリポジトリ終端は`202608250030_release_match_hardening.sql`です。028は意図的な永久欠番です。マイグレーション001〜027、029、030をファイル名順に適用します。018〜023はResearchの同意／収集／集計／切り離しと、最小権限のActionsバッチ境界を追加します。024は当時存在した検証管理境界を強化し、025は非公開の対局開始時レートスナップショットを追加し、026は廃止した公開プロフィールと検証面を削除します。027は`profiles.last_active_at`、認証済みユーザーが1日1回だけ更新するtouch RPC、未確認7日・休眠365日アカウント用のサービス限定キューRPCを追加します。029は日次レートスナップショット、030はオンライン対局Protocol 2のバージョン付き契約を追加します。Researchの`collection_enabled`はマイグレーションの初期値で`false`のままです。有効化は[研究データ運用](../03_研究データ/研究データ運用.md)に従う別の運用者操作です。
+[テスト](../../supabase/tests/)では旧対戦のデータ構造とクライアントのアクセス拒否も確認する。旧アプリでのログイン、対戦成立、レート更新は確認項目から外した。Android の `local.properties` に Supabase の接続値を追加しない。
 
-019 / 020を意図して導入した後、信頼済み実行基盤は1つの変更不能な集計世代を構築できます。現在のバッチ実行基盤はGitHub Actionsの`Research batch`です。過去の`POST /admin/research/aggregate`経路を現行の実行手順として使いません。
+## 新しい検証用プロジェクトが必要な場合
 
-DashboardのSQL Editorを使う場合も、`202608090001_init.sql`から`202608250030_release_match_hardening.sql`までを、028を除いて順番に適用します。途中失敗時の部分適用を避けるため、まとめて実行する場合は`begin;` / `commit;`で囲みます。027は未確認登録7日・確認済み休眠365日の削除キューと、認証済みユーザーの1日1回の最終利用時刻更新を追加します。
+メールや Web からの削除依頼を検証するときだけ、本番から分離したテスト用の環境を使う。
 
-`scripts/verify-hosted-supabase.sql`は、030適用後のホスト型環境がオンライン対局Protocol 2の主要契約を備えているか確認する検証スクリプトです。全マイグレーション適用後にSQL Editorで実行し、出力された`hosted_contract`の全項目が`true`であることを確認します。`protocol1_compatibility`は移行期間中の旧オブジェクトを観測する参考情報であり、Protocol 2の成功条件ではありません。
+1. 東京リージョンの Free プランを使用し、カード登録や有料化が必要なら中止する。データ API は有効、新規テーブルの自動公開は無効、自動 RLS は有効とする。接続先が検証用であることを照合する。
+2. 空の検証用 DB に [マイグレーション一式](../../supabase/migrations/) をファイル名順に適用する。028 は欠番。2027年1月の[対戦停止](../../supabase/migrations/20270101014232_retire_online_play.sql)と[補助関数の権限整理](../../supabase/migrations/20270101015841_retire_legacy_match_helper_grants.sql)も含める。既存環境では適用履歴と差分を確認し、適用済みの SQL を再実行しない。日次レートのジョブは作成しない。
+3. メール認証と確認メールを有効にし、[Web 側の経路](../../landing-page/README.md#公開ルート)に合わせて検証用サイトの `/account-deletion/confirm` と `/reset-password` を許可する。検証用サイト、管理用 Worker、Auth と DB がすべて同じ検証環境を参照することを確認する。鍵は各環境のシークレットストアで管理する。
+4. 検証専用アカウントで削除受付から完了までを確認する。パスワード経由とメールリンク経由を区別し、[Research との対応解除](../03_研究データ/研究データ運用.md#アカウント削除の確認)も確認する。新規環境の Research 収集許可は初期値のままにする。本番のユーザーや棋譜を検証用にコピーしない。
 
-この検証で確認する範囲は次のとおりです。
+## 本番の確認
 
-- `release_status`、`negotiation_epoch`、lease、再接続、結果管理に必要なカラムと制約
-- `match_start_acks_v2`、`match_result_claims_v2`、`match_results_v2`、`match_signals_v2`
-- Androidが使用するProtocol 2 RPCの正確なシグネチャと`authenticated` / `anon`の実行権限
-- 管理用RPCと正式結果確定ヘルパーをクライアントから呼び出せない権限境界
-- Protocol 2関連テーブルのRLS、直接書き込み禁止、参加者に限定した結果／signaling読み取り境界
-- Realtime対象である`match_notifications`と`match_signals_v2`
-- 初回公開版では公開プロフィール、表示名、連盟段級位、証明画像Storageを作らない最終マイグレーション
-- Androidクライアントに必要な最小データ API権限
-- アカウント削除のサービスロール（service_role）専用準備/完了RPCと匿名プロフィール tombstone
-- Researchの非公開スキーマ、同意／参加RPC、圧縮ソース、サービス限定の検証器RPC
-- 有効なResearchポリシーの`collection_enabled = false`（019適用だけでは収集開始しない）
+Supabase の対象が `othello` であることを[プロジェクト参照](../03_研究データ/研究データ運用.md#本番プロジェクト)と照合する。以下は読み取りのみ。確認のためにジョブや削除処理を手動実行しない。
 
-このスクリプトは、ホスト型環境へのマイグレーション反映、オブジェクト存在、シグネチャ、権限、RLS、Realtime publicationを確認するものです。トランザクション、競合、認可動作、状態遷移、冪等性などの振る舞いは検証しないため、ローカルのpgTAPを置き換えません。完全な動作検証にはローカルSupabaseで`supabase test db`を実行し、[リリースハードニング設計](../09_履歴/旧アプリ資料/07_リリース・移行/リリースハードニング設計.md#マイグレーションと協調切替え)に従って確認します。
+1. SQL Editor で [verify-hosted-supabase.sql](../../scripts/verify-hosted-supabase.sql) を実行する。`hosted_contract` の全項目が `true` であることを確認する。特に以下を照合する。
 
-## Auth
+   | 項目 | 期待する状態 |
+   | --- | --- |
+   | `online_client_functions_closed`・`online_tables_closed` | 旧対戦の関数とテーブルへのクライアントアクセスが閉じている |
+   | `online_realtime_closed`・`legacy_signal_sequence_closed` | 旧対戦通知の配信とシグナリング用シーケンスの利用が停止している |
+   | `account_deletion_available` | 旧利用者の削除依頼と管理用の準備・完了処理の権限が残っている |
+   | `research_batch_role_limited`・`research_private_acl` | Research バッチの権限が限定され、非公開データが保護されている |
 
-- Authentication > Providersでメール providerを有効のままにする。
-- アプリの「アカウント作成」からメール/パスワードユーザーを作成できる。本番-shaped確認ではConfirm メールを有効にし、確認後にログインする。
-- 疎通用ユーザーA/Bを先に用意する場合は、Authentication > Usersから作成し、Dashboard上でそのテストユーザーだけを確認済みにしてもよい。これは本番のConfirm メール設定を無効化する指示ではない。
-- 確認メールを使う場合、Site URL / Redirect URLには公開済みの`https://chanriva.shinp-studio.com/signup-complete`を使用し、`localhost`へ戻さない。
-- パスワード再設定を使う場合、Redirect URLに`https://chanriva.shinp-studio.com/reset-password`も登録し、再設定メールから同ページへ遷移させる。Supabase Dashboard側の登録は所有者 操作 必須。
-- パスワードを使えないWeb削除受付を使う場合、Redirect URLに`https://chanriva.shinp-studio.com/account-deletion/confirm`も登録する。Supabase Dashboard側の登録は所有者 操作 必須。
-- A/Bのメールアドレスとパスワードはリポジトリへ保存しない。
+2. `active_research_policies` と `research_collection_enabled` は独立した確認欄。2027年1月1日の本番確認値はそれぞれ `1` と `true`。新規環境の初期値とは区別し、[Research の運用方針](../03_研究データ/README.md)に従う。
+3. Supabase Cron で次の結果が1行、`active = false` であることを確認する。ジョブが見つからない場合は対象プロジェクトと履歴を照合する。
 
-## Androidの接続値
+   ```sql
+   select jobname, active
+   from cron.job
+   where jobname = 'daily-rating-snapshot';
+   ```
 
-プロジェクトのConnectまたはSettings > API KeysからプロジェクトURLとPublishableキー（または旧anonキー）を取得し、gitignore済みのルート`local.properties`にだけ設定します。シークレットキー／サービスロール（service_role）キーはAndroidへ渡しません。
+4. アカウント削除の定期処理は Cloudflare の `othello-admin` が担当する。10分間隔の Cron と Supabase のログで `queue_expired_account_deletions` と `account_deletion_requests` の応答を確認する。正常応答だけでは個別の削除完了は判定できない。調査記録に個人情報やトークンを含めない。
 
-```properties
-supabase.url=https://<project-ref>.supabase.co
-supabase.anonKey=<publishable-or-anon-key>
-```
-
-Emulator A/Bの自動疎通では、認証情報をプロセス環境変数で渡します。
-
-```powershell
-$env:OTHELLO_E2E_PLAYER_A_EMAIL='<player-a-email>'
-$env:OTHELLO_E2E_PLAYER_A_PASSWORD='<player-a-password>'
-$env:OTHELLO_E2E_PLAYER_B_EMAIL='<player-b-email>'
-$env:OTHELLO_E2E_PLAYER_B_PASSWORD='<player-b-password>'
-./scripts/run-emulator-e2e.ps1 -AutoPlay
-```
-
-## 作成後の確認
-
-1. `public_profiles`、`profiles.display_name`、連盟認証情報／検証 テーブルが存在せず、旧`verification` bucketもStorage APIで削除済みである。
-2. Authユーザー作成時に `profiles` と `ratings` が各1行ずつ自動作成される。
-3. A/Bが同一プロジェクトへログインできる。
-4. キュー参加、Realtimeによる接続情報交換、DataChannel成立、双方の開始ACKまで到達する。
-5. 同一棋譜の結果提出で `CONFIRMED`、GameRecord 1件、レート更新1回になる。
-6. マイグレーション直後は研究参加をON/OFFでき、研究収集は準備中（`collection_enabled = false`）と表示される。収集E2Eを行う場合だけ、[研究データ運用](../03_研究データ/研究データ運用.md)の手順で明示的に有効化する。
-
-## 信頼済み管理ワーカー
-
-`cloudflare-admin/wrangler.toml`の`SUPABASE_URL`だけを対象プロジェクトへ変更し、`SUPABASE_SERVICE_ROLE_KEY`と`ADMIN_TOKEN`は`wrangler secret put`で登録します。Gitへ値を保存しません。ワーカーCronは10分ごとに、未確認7日・休眠365日のアカウントを削除要求へキューし、その後に既存のDB非公開データ処理、Researchの切り離し、Auth管理者削除、完了記録を行います。アプリの起動またはログイン成功時は`last_active_at`を最大1日1回更新します。Researchの検証器／集計はGitHub Actionsの`Research batch`ワークフローが専用の`research_batch` DBロールで実行します。Actionsへ`service_role`やDB所有者パスワードを渡してはいけません。`collection_enabled=false`ではバッチのclaimも処理なしで終了します。Cloudflare側で課金やカード登録を要求された場合はデプロイしません。
-
-この環境を破棄しても、DB定義の正本は `supabase/migrations`、画面設定の正本はこの文書です。
+[旧版の環境構築記録](https://github.com/shinp-dev/othello/blob/0b5cefde5020bb199b3e6b2473bd9b1d44a3940d/docs/06_基盤・外部サービス/Supabase検証環境構築.md) は過去の問い合わせ調査用。旧対戦の復旧や本番 DB の再構築には使わない。
