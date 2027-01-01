@@ -109,7 +109,9 @@ test("renders the email confirmation completion page without an app redirect", a
 });
 
 test("distinguishes successful, expired, and failed email confirmation redirects", () => {
-  assert.equal(resolveSignupConfirmationState(), SIGNUP_CONFIRMATION_STATE.SUCCESS);
+  assert.equal(resolveSignupConfirmationState(), SIGNUP_CONFIRMATION_STATE.FAILURE);
+  assert.equal(resolveSignupConfirmationState("#type=magiclink&access_token=example"), SIGNUP_CONFIRMATION_STATE.FAILURE);
+  assert.equal(resolveSignupConfirmationState("#type=signup&access_token=example"), SIGNUP_CONFIRMATION_STATE.SUCCESS);
   assert.equal(
     resolveSignupConfirmationState("#error=access_denied&error_code=otp_expired&error_description=Email+link+has+expired"),
     SIGNUP_CONFIRMATION_STATE.EXPIRED,
@@ -119,7 +121,7 @@ test("distinguishes successful, expired, and failed email confirmation redirects
     SIGNUP_CONFIRMATION_STATE.FAILURE,
   );
   assert.equal(SIGNUP_CONFIRMATION_MESSAGE.success.title, "登録完了");
-  assert.match(SIGNUP_CONFIRMATION_MESSAGE.success.action, /ログイン画面がある場合/);
+  assert.match(SIGNUP_CONFIRMATION_MESSAGE.success.action, /登録やログインなし/);
   assert.match(SIGNUP_CONFIRMATION_MESSAGE.expired.action, /アカウント不要版.*登録せずに/);
   assert.match(SIGNUP_CONFIRMATION_MESSAGE.failure.title, /確認できませんでした/);
 });
@@ -208,46 +210,79 @@ test("keeps the password reset API same-origin and fail-closed without its runti
   assert.equal(missingSecretResponse.status, 503);
 });
 
-test("keeps passwordless deletion generic and reuses the authenticated deletion RPC", async t => {
-  const workerUrl = new URL("../dist/server/index.js", import.meta.url);
-  workerUrl.searchParams.set("email-deletion-test", `${process.pid}-${Date.now()}`);
-  const { default: worker } = await import(workerUrl.href);
-  const env = {
-    ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) },
-    SUPABASE_URL: "https://example.supabase.co",
-    SUPABASE_ANON_KEY: "test-anon-key",
-  };
-  const ctx = { waitUntil() {}, passThroughOnException() {} };
-  const originalFetch = globalThis.fetch;
+test("sends the fixed deletion callback and never creates a user or discloses registration", async t => {
+  const worker = await loadWorker("email-deletion-test");
+  const env = { ASSETS: testAssets, SUPABASE_URL: "https://example.supabase.co", SUPABASE_ANON_KEY: "test-anon-key" };
+  const origin = "https://chanriva.shinp-studio.com";
   const calls = [];
-  globalThis.fetch = async (url, init = {}) => {
-    calls.push({ url: String(url), body: String(init.body ?? ""), headers: init.headers ?? {} });
-    if (String(url).endsWith("/auth/v1/otp")) return new Response("not found", { status: 400 });
-    return Response.json({});
-  };
-  t.after(() => { globalThis.fetch = originalFetch; });
-
-  const start = await worker.fetch(new Request("http://localhost/api/account-deletion/email/start", {
+  let status = 400;
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    calls.push({ url: new URL(url), ...init });
+    return Response.json({}, { status });
+  });
+  const post = (path, body) => worker.fetch(new Request(origin + "/api/account-deletion/email/" + path, {
     method: "POST",
-    headers: { "content-type": "application/json", Origin: "https://chanriva.shinp-studio.com" },
-    body: JSON.stringify({ email: "unknown@example.com" }),
-  }), env, ctx);
+    headers: { "content-type": "application/json", Origin: origin },
+    body: JSON.stringify(body),
+  }), env, testContext);
+  const start = await post("start", { email: "unknown@example.com", redirect_to: "https://example.invalid" });
   assert.equal(start.status, 200);
-  assert.match(await start.text(), /登録済みの場合は確認メールを送信しました/);
-  assert.match(calls[0].body, /"create_user":false/);
-  assert.ok(calls[0].body.includes("account-deletion/confirm"));
+  const notice = await start.text();
+  assert.match(notice, /確認リンク/);
+  const otp = calls[0];
+  assert.equal(otp.url.origin + otp.url.pathname, env.SUPABASE_URL + "/auth/v1/otp");
+  assert.deepEqual([...otp.url.searchParams], [["redirect_to", origin + "/account-deletion/confirm"]]);
+  assert.deepEqual(JSON.parse(otp.body), { email: "unknown@example.com", create_user: false });
+  status = 200;
+  assert.equal(await (await post("start", { email: "known@example.com" })).text(), notice);
+  status = 503;
+  assert.equal((await post("start", { email: "known@example.com" })).status, 503);
 
-  calls.length = 0;
-  const confirm = await worker.fetch(new Request("http://localhost/api/account-deletion/email/confirm", {
-    method: "POST",
-    headers: { "content-type": "application/json", Origin: "https://chanriva.shinp-studio.com" },
-    body: JSON.stringify({ access_token: "a".repeat(32) }),
-  }), env, ctx);
+  const token = "a".repeat(32);
+  status = 400;
+  const failed = await post("confirm", { access_token: token });
+  assert.equal(failed.status, 400);
+  assert.doesNotMatch(await failed.text(), /進行中の対局|a{32}/);
+  status = 200;
+  const confirm = await post("confirm", { access_token: token });
   assert.equal(confirm.status, 200);
-  const confirmBody = await confirm.text();
-  assert.doesNotMatch(confirmBody, /a{32}/);
-  assert.equal(calls[0].url, `${env.SUPABASE_URL}/rest/v1/rpc/request_account_deletion`);
-  assert.equal(calls[0].body, "{}");
+  assert.doesNotMatch(await confirm.text(), /a{32}/);
+  const rpc = calls.at(-1);
+  assert.equal(rpc.url.href, env.SUPABASE_URL + "/rest/v1/rpc/request_account_deletion");
+  assert.equal(rpc.headers.Authorization, "Bearer " + token);
+  assert.equal(rpc.body, "{}");
+});
+
+test("keeps password deletion private and handles an unavailable backend", async t => {
+  const worker = await loadWorker("password-deletion-test");
+  const env = { ASSETS: testAssets, SUPABASE_URL: "https://example.supabase.co", SUPABASE_ANON_KEY: "test-anon-key" };
+  const origin = "https://chanriva.shinp-studio.com";
+  let authStatus = 400;
+  let rpcStatus = 200;
+  const mock = t.mock.method(globalThis, "fetch", async url => String(url).includes("/auth/v1/token")
+    ? Response.json({ access_token: "private-token" }, { status: authStatus })
+    : Response.json({}, { status: rpcStatus }));
+  const submit = () => worker.fetch(new Request(origin + "/api/account-deletion/start", {
+    method: "POST",
+    headers: { "content-type": "application/json", Origin: origin },
+    body: JSON.stringify({ email: "user@example.com", password: "private-password" }),
+  }), env, testContext);
+  const unknown = await submit();
+  assert.equal(unknown.status, 200);
+  assert.equal(mock.mock.callCount(), 1);
+  authStatus = 200;
+  const success = await submit();
+  assert.equal(success.status, 200);
+  const notice = await success.text();
+  assert.equal(notice, await unknown.text());
+  assert.doesNotMatch(notice, /private-token|private-password|進行中の対局/);
+  const [url, init] = mock.mock.calls.at(-1).arguments;
+  assert.equal(url, env.SUPABASE_URL + "/rest/v1/rpc/request_account_deletion");
+  assert.equal(init.headers.Authorization, "Bearer private-token");
+  rpcStatus = 503;
+  assert.equal((await submit()).status, 503);
+  authStatus = 503;
+  assert.equal((await submit()).status, 503);
 });
 
 test("serves the three product features and offline boundaries in the initial HTML", async () => {
