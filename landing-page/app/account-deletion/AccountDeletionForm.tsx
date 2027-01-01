@@ -62,10 +62,9 @@ export default function AccountDeletionForm() {
 
   return (
     <form className="deletion-form" onSubmit={submit}>
-      <h2>旧アカウントの本人確認</h2>
-      <p>登録済みのちゃんりばアカウントで本人確認を行い、アプリを再インストールせずに削除リクエストを開始できます。</p>
+      <h2>本人確認</h2>
       <label>
-        メールアドレス
+        登録メールアドレス
         <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" required />
       </label>
       <label>
@@ -73,11 +72,11 @@ export default function AccountDeletionForm() {
         <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required />
       </label>
       <button type="submit" disabled={submitting}>{submitting ? "確認中…" : "削除リクエストを開始"}</button>
-      <p className="deletion-form-note">認証情報は削除受付の確認にのみ使用します。パスワードや認証トークンを保存・表示することはありません。</p>
+      <p className="deletion-form-note">このサイトにパスワードは保存されません。</p>
       {status ? <p className="deletion-form-status" aria-live="polite">{status}</p> : null}
       <div className="deletion-form-divider">
         <h3>パスワードを使えない場合</h3>
-        <p>登録メールアドレスへ確認リンクを送信します。リンクを開くと、アプリを再インストールせずに削除リクエストを開始できます。</p>
+        <p>メールアドレスだけ入力してください。届いた確認リンクを開くと削除依頼が始まります。</p>
         <button type="button" onClick={sendEmailLink} disabled={emailLinkSending || email.trim() === ""}>
           {emailLinkSending ? "送信中…" : "メールで削除を続ける"}
         </button>

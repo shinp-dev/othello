@@ -73,10 +73,15 @@ test("renders the external account deletion request flow without app redirect", 
   const response = await render("/account-deletion");
   assert.equal(response.status, 200);
   const html = await response.text();
-  assert.match(html, /アカウント削除/);
+  assert.match(html, /旧アカウントの削除/);
   assert.match(html, /削除リクエストを開始/);
-  assert.match(html, /登録済みのちゃんりばアカウント/);
-  assert.match(html, /削除リクエストの受付・処理状態/);
+  assert.match(html, /登録メールアドレス/);
+  assert.match(html, /type="email"/);
+  assert.match(html, /type="password"/);
+  assert.match(html, /メールで削除を続ける/);
+  assert.match(html, /確認リンクを開くと削除依頼が始まります/);
+  assert.match(html, /端末内の棋譜は消えません/);
+  assert.match(html, /href="\/privacy#account-deletion"/);
   assert.doesNotMatch(html, /公開前ステータス|Web削除リクエスト受付は未実装/);
   assert.doesNotMatch(html, /intent:|android-app:|market:\/\//i);
 });
@@ -85,7 +90,10 @@ test("renders privacy policy with the same deletion URL", async () => {
   const response = await render("/privacy");
   assert.equal(response.status, 200);
   const html = await response.text();
-  assert.match(html, /アカウント削除ページ/);
+  assert.match(html, /href="\/account-deletion"/);
+  assert.match(html, /id="account-deletion"/);
+  assert.match(html, /登録から7日.*旧版の最終利用から365日/);
+  assert.match(html, /Shinp Studio/);
   assert.match(html, /13歳以上の利用者を対象/);
   assert.match(html, /shinpstudio@gmail\.com/);
   assert.doesNotMatch(html, /ブラウザ単独の削除リクエスト受付は現在準備中/);
@@ -281,12 +289,18 @@ test("publishes the animal images and a dedicated wide social preview", async ()
 
 test("keeps offline setup and legacy support accessible without an app login", async () => {
   const privacy = await (await render("/privacy")).text();
-  assert.match(privacy, /アカウント不要版/);
-  assert.match(privacy, /起動時に、対戦相手とイベント情報の更新/);
-  assert.match(privacy, /配信先には送りません/);
+  assert.match(privacy, /登録やログインなし/);
+  assert.match(privacy, /起動時.*対戦相手とイベント情報/);
+  assert.match(privacy, /画像・棋譜.*外部に送りません/);
+  assert.match(privacy, /棋譜収集と集計も停止/);
   assert.match(privacy, /旧版と公式サイト/);
   assert.match(privacy, /旧アカウントとデータの削除/);
   const deletion = await (await render("/account-deletion")).text();
+  for (const html of [privacy, deletion]) {
+    assert.match(html, /研究用に複製した棋譜.*集計結果は削除/);
+    assert.match(html, /同意履歴/);
+    assert.doesNotMatch(html, /研究の再集計|進行中の対局/);
+  }
   assert.match(deletion, /旧版で登録した/);
   assert.doesNotMatch(deletion, /ちゃんりばへログインする/);
   const setup = await (await render("/edax")).text();
