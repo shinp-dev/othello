@@ -27,11 +27,13 @@
 
 Web削除APIはservice-role keyを持ちません。パスワードやaccess tokenを保存・ログ出力せず、実削除は`cloudflare-admin`の信頼済みWorkerが行います。`SUPABASE_ANON_KEY`はCloudflare runtime設定から渡し、tracked fileへ値を記録しません。
 
-パスワード再設定はSupabase Auth標準のメールリカバリを使用します。旧パスワードは表示・保存・復元せず、再設定完了時だけ新しいパスワードをAuthへ送信します。Supabase DashboardのAuth URL Configurationには、`https://chanriva.shinp-studio.com/reset-password`と`https://chanriva.shinp-studio.com/account-deletion/confirm`をRedirect URLとして登録してください。後者はメールリンク削除受付用です。
+パスワード再設定はSupabase Auth標準のメールリカバリを使用します。旧パスワードは表示・保存・復元せず、再設定完了時だけ新しいパスワードをAuthへ送信します。Supabase DashboardのAuth URL Configurationには、`https://chanriva.shinp-studio.com/reset-password`と`https://chanriva.shinp-studio.com/account-deletion/confirm`をRedirect URLとして登録してください。後者はメールリンク削除受付用です。[公式サイトの Worker](worker/index.ts) が Supabase Auth の `/auth/v1/otp` に送る `redirect_to` は URL のクエリに固定し、JSON 本文にはメールアドレスと `create_user: false` を渡します。利用者が戻り先を指定することはできません。
 
 アカウントライフサイクルは、未確認登録を7日、確認済みで最終利用から365日経過したアカウントを削除処理の対象にします。どちらも`cloudflare-admin`の既存削除パイプラインへキューし、Web Workerから直接Authや個人データを削除しません。
 
-`/account-deletion/confirm`のメールリンク受付と、未確認登録・休眠アカウントの自動削除は、リポジトリ上の実装とmigrationが正本です。`202608180027_account_lifecycle.sql`は本番適用済みです。2027年1月1日に [管理用 Worker の10分間隔の Cron と定期確認の応答](../docs/operations.md#オンライン対戦の停止記録) を確認しました。確認メール用の Supabase Redirect URL 登録状況と、メールリンクから実削除までの一連の動作は未確認です。実削除のテストは検証環境の専用アカウントに限定します。既存のメールアドレス＋パスワードによるWeb削除受付は別経路です。
+`/account-deletion/confirm`のメールリンク受付と、未確認登録・休眠アカウントの自動削除は、リポジトリ上の実装とmigrationが正本です。`202608180027_account_lifecycle.sql`は本番適用済みです。2027年1月1日に [管理用 Worker の10分間隔の Cron と定期確認の応答](../docs/operations.md#オンライン対戦の停止記録) を確認しました。[本番の確認手順](../docs/06_基盤・外部サービス/Supabase検証環境構築.md#本番の確認)で旧対戦の予約と未完了の削除依頼を確認します。
+
+メール送信の受付表示だけでは、登録の有無や到達は分かりません。Supabase の許可 URL とメールテンプレートを照合し、メール内のリンクから `/account-deletion/confirm` に戻れることを確認します。本番の戻り先設定とメール到達から実削除までの動作は未確認です。削除テストは検証環境の専用アカウントで、メールリンクとパスワードを別々に試します。
 
 ## 開発・検証
 

@@ -11,7 +11,7 @@ export default function AccountDeletionConfirmPage() {
     const accessToken = hash.get("access_token");
     window.history.replaceState({}, document.title, window.location.pathname);
     if (!accessToken) {
-      queueMicrotask(() => setStatus("確認リンクが見つかりません。メール内のリンクをもう一度開いてください。"));
+      queueMicrotask(() => setStatus("確認リンクが無効か期限切れです。削除ページから確認メールを再送してください。"));
       return;
     }
 
@@ -23,7 +23,7 @@ export default function AccountDeletionConfirmPage() {
       .then(async (response) => {
         const body = await response.json().catch(() => ({})) as { message?: string; error?: string };
         if (!response.ok) throw new Error(body.error ?? "削除リクエストを開始できませんでした。");
-        setStatus(body.message ?? "削除リクエストを受け付けました。アプリを開かずにこのページを閉じてください。");
+        setStatus(body.message ?? "削除依頼を受け付けました。このページを閉じてください。");
       })
       .catch((error: unknown) => {
         setStatus(error instanceof Error ? error.message : "削除リクエストを開始できませんでした。");
@@ -36,7 +36,7 @@ export default function AccountDeletionConfirmPage() {
         <a className="policy-back" href="/account-deletion">← アカウント削除へ戻る</a>
         <p className="section-kicker">CHANRIVA / ACCOUNT DELETION</p>
         <h1>削除リクエストの確認</h1>
-        <p>メール内の確認リンクからアクセスしてください。本人確認後、アプリを開かずに削除リクエストを開始します。</p>
+        <p>メール内の確認リンクで本人確認ができると、削除依頼が始まります。</p>
         <p aria-live="polite">{status}</p>
         <p className="policy-footer"><a href="/privacy">プライバシーポリシー</a> · <a href="/">ちゃんりばトップへ</a></p>
       </div>

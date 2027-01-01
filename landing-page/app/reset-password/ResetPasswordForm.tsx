@@ -57,7 +57,7 @@ export default function ResetPasswordForm() {
       setConfirmation("");
       setMessage("パスワードを更新しました。旧アカウントの削除ページで、新しいパスワードを使えます。");
     } catch {
-      setError("パスワードを更新できませんでした。リンクが期限切れの場合は、旧アカウントの削除には、削除ページでメールによる本人確認も使えます。");
+      setError("パスワードを更新できませんでした。旧アカウントの削除には、削除ページでメールによる本人確認も使えます。");
     } finally {
       setSubmitting(false);
     }
@@ -94,7 +94,7 @@ export default function ResetPasswordForm() {
           <button type="submit" disabled={submitting}>{submitting ? "更新中…" : "パスワードを更新"}</button>
         </form>
       ) : null}
-      {!accessToken && !message ? <p>アプリから届いた再設定メールのリンクをこのページで開いてください。</p> : null}
+      {!accessToken && !message ? <p>再設定メールのリンクを開いてください。旧アカウントの削除にはメールでの本人確認も使えます。</p> : null}
       {message ? <p className="policy-notice">{message}</p> : null}
       {error ? <p role="alert" className="deletion-form-status">{error}</p> : null}
     </>

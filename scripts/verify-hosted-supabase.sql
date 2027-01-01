@@ -372,12 +372,18 @@ jsonb_build_object(
   'legacy_signal_sequence_closed', not has_sequence_privilege('authenticated', 'public.match_signaling_id_seq', 'USAGE'),
   'account_deletion_available', has_function_privilege('authenticated', 'public.request_account_deletion()', 'EXECUTE')
     and has_function_privilege('service_role', 'public.prepare_account_deletion(uuid)', 'EXECUTE')
-    and has_function_privilege('service_role', 'public.complete_account_deletion(uuid)', 'EXECUTE'),
+    and has_function_privilege('service_role', 'public.complete_account_deletion(uuid)', 'EXECUTE')
+    and has_function_privilege('service_role', 'public.queue_expired_account_deletions()', 'EXECUTE')
+    and has_function_privilege('service_role', 'public.unlink_research_subject(uuid)', 'EXECUTE'),
   'profile_free_text_retired', not exists (
     select 1 from information_schema.columns
      where table_schema = 'public' and table_name = 'profiles'
        and column_name in ('display_name', 'created_at', 'updated_at')
   )
 ) as hosted_contract,
+  -- A reservation blocks both the initial request and the admin Worker, even after expiry.
+  (select count(*) from public.active_match_participants) as deletion_blocking_reservations,
+  (select count(*) from public.account_deletion_requests
+    where status in ('REQUESTED', 'PROCESSING')) as outstanding_deletion_requests,
   (select count(*) from research_private.policy_versions where is_active) as active_research_policies,
   (select bool_or(collection_enabled) from research_private.policy_versions where is_active) as research_collection_enabled;

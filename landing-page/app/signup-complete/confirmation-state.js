@@ -15,7 +15,7 @@ export const SIGNUP_CONFIRMATION_MESSAGE = Object.freeze({
   [SIGNUP_CONFIRMATION_STATE.SUCCESS]: {
     title: "登録完了",
     notice: "メールアドレスの確認が完了しました。",
-    action: "ログイン画面がある場合は、アプリに戻ってログインしてください。",
+    action: "現在のアプリは登録やログインなしで遊べます。",
     detail: "旧アカウントの削除を希望する場合は、このページ下部の「アカウント削除」を開いてください。",
   },
   [SIGNUP_CONFIRMATION_STATE.EXPIRED]: {
@@ -40,7 +40,9 @@ export function resolveSignupConfirmationState(hash = "", search = "") {
   const errorCode = value("error_code");
   const errorDescription = value("error_description") ?? "";
 
-  if (!error && !errorCode) return SIGNUP_CONFIRMATION_STATE.SUCCESS;
+  if (!error && !errorCode && !errorDescription && hashParams.get("access_token") && hashParams.get("type") === "signup") {
+    return SIGNUP_CONFIRMATION_STATE.SUCCESS;
+  }
   if (errorCode === "otp_expired" || /expired/i.test(errorDescription)) {
     return SIGNUP_CONFIRMATION_STATE.EXPIRED;
   }

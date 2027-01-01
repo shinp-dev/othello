@@ -72,7 +72,7 @@ function appConfig(request: Request, env: Env): Response {
 }
 
 const genericDeletionResponse = () => new Response(JSON.stringify({
-  message: "確認処理を受け付けました。認証に成功し、進行中の対局がなければ削除リクエストが開始されます。",
+  message: "本人確認に成功すると削除依頼が始まります。確認できない場合はメールでも手続きできます。",
 }), {
   status: 200,
   headers: {
@@ -84,7 +84,7 @@ const genericDeletionResponse = () => new Response(JSON.stringify({
 });
 
 const genericEmailDeletionResponse = () => new Response(JSON.stringify({
-  message: "登録済みの場合は確認メールを送信しました。メール内のリンクから削除を続けてください。",
+  message: "登録済みのメールアドレスに届く確認リンクを開くと、削除依頼が始まります。",
 }), {
   status: 200,
   headers: {
@@ -151,15 +151,14 @@ async function startAccountDeletion(request: Request, env: Env): Promise<Respons
       headers: { apikey: env.SUPABASE_ANON_KEY, "content-type": "application/json" },
       body: JSON.stringify({ email, password }),
     });
+    if (authResponse.status >= 500) return jsonError("service unavailable", 503);
     if (!authResponse.ok) return genericDeletionResponse();
 
     const authBody = await authResponse.json() as { access_token?: unknown };
     if (typeof authBody.access_token !== "string" || authBody.access_token.length === 0) return genericDeletionResponse();
 
-    // This is the same authenticated, user-scoped RPC used by Android. The
-    // trusted cloudflare-admin Worker remains the only component that performs
-    // Storage/Auth deletion and the service-only research unlink.
-    await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/request_account_deletion`, {
+    // Only the admin Worker unlinks Research and deletes the Auth account.
+    const deletion = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/request_account_deletion`, {
       method: "POST",
       headers: {
         apikey: env.SUPABASE_ANON_KEY,
@@ -168,8 +167,8 @@ async function startAccountDeletion(request: Request, env: Env): Promise<Respons
       },
       body: "{}",
     });
-    // Do not distinguish an unknown account, bad credentials, an active match,
-    // or a successful request in the browser response.
+    if (deletion.status >= 500) return jsonError("service unavailable", 503);
+    // Keep credential errors indistinguishable from a successful request.
     return genericDeletionResponse();
   } catch {
     return jsonError("service unavailable", 503);
@@ -200,15 +199,15 @@ async function startEmailAccountDeletion(request: Request, env: Env): Promise<Re
   // Supabase Auth performs the email ownership check. create_user=false is
   // important here: a deletion request must never create an account.
   try {
-    await fetch(`${env.SUPABASE_URL}/auth/v1/otp`, {
+    // Supabase Auth reads redirect_to from the query, outside the JSON body.
+    const otpUrl = new URL("/auth/v1/otp", env.SUPABASE_URL);
+    otpUrl.searchParams.set("redirect_to", ACCOUNT_DELETION_EMAIL_REDIRECT_URL);
+    const response = await fetch(otpUrl, {
       method: "POST",
       headers: { apikey: env.SUPABASE_ANON_KEY, "content-type": "application/json" },
-      body: JSON.stringify({
-        email,
-        create_user: false,
-        redirect_to: ACCOUNT_DELETION_EMAIL_REDIRECT_URL,
-      }),
+      body: JSON.stringify({ email, create_user: false }),
     });
+    if (response.status >= 500) return jsonError("service unavailable", 503);
     // Do not reveal whether the account exists or whether Auth accepted the
     // request. The browser receives the same response for both cases.
     return genericEmailDeletionResponse();
@@ -252,9 +251,9 @@ async function confirmEmailAccountDeletion(request: Request, env: Env): Promise<
       },
       body: "{}",
     });
-    if (!response.ok) return jsonError("削除リクエストを開始できません。進行中の対局がある場合は終了後に再試行してください。", 400);
+    if (!response.ok) return jsonError("削除依頼を開始できませんでした。削除ページから確認メールを再送してください。", 400);
     return new Response(JSON.stringify({
-      message: "削除リクエストを受け付けました。アプリを開かずにこのページを閉じてください。",
+      message: "削除依頼を受け付けました。このページを閉じてください。",
     }), {
       status: 200,
       headers: {

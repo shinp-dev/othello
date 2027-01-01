@@ -22,7 +22,7 @@ export default function AccountDeletionForm() {
       });
       const body = await response.json().catch(() => ({})) as { message?: string; error?: string };
       if (!response.ok) {
-        setStatus(body.error === "too many requests"
+        setStatus(response.status === 429 || response.status >= 500
           ? "しばらく時間をおいてから、もう一度お試しください。"
           : "入力内容を確認して、もう一度お試しください。");
         return;
@@ -43,16 +43,16 @@ export default function AccountDeletionForm() {
       const response = await fetch("/api/account-deletion/email/start", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email: email.trim() }),
       });
       const body = await response.json().catch(() => ({})) as { message?: string; error?: string };
       if (!response.ok) {
-        setEmailLinkStatus(body.error === "too many requests"
+        setEmailLinkStatus(response.status === 429 || response.status >= 500
           ? "しばらく時間をおいてから、もう一度お試しください。"
           : "入力内容を確認して、もう一度お試しください。");
         return;
       }
-      setEmailLinkStatus(body.message ?? "登録済みの場合は確認メールを送信しました。メール内のリンクから削除を続けてください。");
+      setEmailLinkStatus(body.message ?? "登録済みのメールアドレスに届く確認リンクを開くと、削除依頼が始まります。");
     } catch {
       setEmailLinkStatus("通信に失敗しました。HTTPS接続を確認してから、もう一度お試しください。");
     } finally {

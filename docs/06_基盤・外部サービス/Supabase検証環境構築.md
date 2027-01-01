@@ -34,7 +34,7 @@ Supabase の対象が `othello` であることを[プロジェクト参照](../
    | --- | --- |
    | `online_client_functions_closed`・`online_tables_closed` | 旧対戦の関数とテーブルへのクライアントアクセスが閉じている |
    | `online_realtime_closed`・`legacy_signal_sequence_closed` | 旧対戦通知の配信とシグナリング用シーケンスの利用が停止している |
-   | `account_deletion_available` | 旧利用者の削除依頼と管理用の準備・完了処理の権限が残っている |
+   | `account_deletion_available` | 旧利用者の削除依頼、管理用の期限判定・準備・研究履歴との対応解除・完了の権限が残っている |
    | `research_batch_role_limited`・`research_private_acl` | Research バッチの権限が限定され、非公開データが保護されている |
 
 2. `active_research_policies` と `research_collection_enabled` は独立した確認欄。2027年1月2日の停止後は、それぞれ `1` と `false` が正常。`hosted_contract` がすべて `true` でも別に照合する。[Research の停止確認](../03_研究データ/研究データ運用.md)を参照。
@@ -47,5 +47,9 @@ Supabase の対象が `othello` であることを[プロジェクト参照](../
    ```
 
 4. アカウント削除の定期処理は Cloudflare の `othello-admin` が担当する。10分間隔の Cron と Supabase のログで `queue_expired_account_deletions` と `account_deletion_requests` の応答を確認する。正常応答だけでは個別の削除完了は判定できない。調査記録に個人情報やトークンを含めない。
+5. 手順1の結果で次の2列を確認する。
+
+   - `deletion_blocking_reservations` はオンライン終了後は 0 が正常。旧対戦の予約は期限切れでも[本人からの受付](../../supabase/migrations/202608110021_research_account_unlink.sql)と[管理側の削除準備](../../supabase/migrations/202608150026_remove_retired_profile_verification.sql)を妨げる。残っている場合は[旧対戦の結果待ち](https://github.com/shinp-dev/othello/issues/10)と期限を調べる。予約の直接削除や全対戦の一括処理は避け、個別の対応は承認を得る。
+   - `outstanding_deletion_requests` は受付済みで未完了の件数。受付直後は次の定期処理を待つ。0 件でも、予約で受付前に止まった利用者は含まれない。
 
 [旧版の環境構築記録](https://github.com/shinp-dev/othello/blob/0b5cefde5020bb199b3e6b2473bd9b1d44a3940d/docs/06_基盤・外部サービス/Supabase検証環境構築.md) は過去の問い合わせ調査用。旧対戦の復旧や本番 DB の再構築には使わない。
