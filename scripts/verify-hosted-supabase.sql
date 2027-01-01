@@ -287,8 +287,18 @@ jsonb_build_object(
   'deletion_prepare_rpc', to_regprocedure('public.prepare_account_deletion(uuid)') is not null,
   'deletion_complete_rpc', to_regprocedure('public.complete_account_deletion(uuid)') is not null,
   'research_private_schema', to_regnamespace('research_private') is not null,
-  'research_status_rpc', to_regprocedure('public.get_research_participation_status()') is not null,
-  'research_participation_rpc', to_regprocedure('public.set_research_participation(boolean,integer)') is not null,
+  'research_status_rpc',
+    has_function_privilege('authenticated', 'public.get_research_participation_status()', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.get_research_participation_status()', 'EXECUTE'),
+  'research_withdrawal_only',
+    has_function_privilege('authenticated', 'public.set_research_participation(boolean,integer)', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.set_research_participation(boolean,integer)', 'EXECUTE')
+    and exists (
+      select 1 from pg_proc p
+       where p.oid = 'public.set_research_participation(boolean,integer)'::regprocedure
+         and p.prosrc ilike '%if p_enabled is distinct from false then%raise exception%'
+         and p.prosrc not ilike '%insert into%'
+    ),
   'research_compact_source',
     to_regclass('research_private.games') is not null
     and to_regclass('research_private.game_contributors') is not null,
@@ -308,7 +318,13 @@ jsonb_build_object(
     and to_regclass('research_private.position_aggregates') is not null
     and to_regclass('research_private.move_aggregates') is not null
     and to_regclass('research_private.published_generation') is not null,
-  'research_position_rpc', to_regprocedure('public.get_research_position(text,text)') is not null,
+  'research_position_closed',
+    not exists (
+      select 1 from pg_proc p
+       where p.pronamespace = 'public'::regnamespace and p.proname = 'get_research_position'
+         and (has_function_privilege('authenticated', p.oid, 'EXECUTE')
+           or has_function_privilege('anon', p.oid, 'EXECUTE'))
+    ),
   'research_aggregation_service_only',
     not has_function_privilege('authenticated', 'public.claim_research_aggregation_build(integer)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.get_research_aggregation_sources(bigint,uuid,bigint,integer)', 'EXECUTE')

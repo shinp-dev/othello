@@ -43,7 +43,7 @@
 | [管理用 `othello-admin`](../cloudflare-admin/src/index.ts)・Supabase Auth / DB | 維持 | [10分ごとの Cron](../cloudflare-admin/wrangler.toml) で旧アカウントの期限判定と削除依頼を処理する。対戦終了後も止めない。 |
 | [対戦専用 `chanriva-people-play`](../cloudflare-people-play/wrangler.jsonc) | 恒久停止 | 本番 URL・プレビュー URL ともにオフ。ルートなしが正常。Worker と Durable Objects の保存領域は残し、通常のリリースでは再デプロイしない。 |
 | Supabase の対戦機能・日次レート集計 | 恒久停止 | 旧クライアントのアクセスと対戦通知を停止。`daily-rating-snapshot` は無効のまま維持する。 |
-| [Research](03_研究データ/README.md) | 収集・定期集計を停止 | 収集許可は無効、[GitHub Actions](../.github/workflows/research-batch.yml) は手動実行のみ。通常の運用では実行不要。旧アカウント削除時の対応解除は維持する。 |
+| [Research](03_研究データ/README.md) | 新規参加・統計閲覧・収集・定期集計を停止 | 同意確認と撤回のみ受け付ける。[GitHub Actions](../.github/workflows/research-batch.yml) は手動実行のみ。通常の運用では実行不要。旧アカウント削除時の対応解除は維持する。 |
 
 ### 旧版の問い合わせ対応
 
@@ -70,6 +70,7 @@
 2027年1月2日（日本時間）に Supabase の有効ポリシーで `collection_enabled = false` を確認。検証待ち・集計中の処理は0件。GitHub Actions の毎時17分・47分の定期実行を廃止した。[実行履歴](https://github.com/shinp-dev/othello/actions/workflows/research-batch.yml) に新しい定期実行が増えないことが正常。
 
 - 本番 DB の研究用棋譜と提供記録、局面・着手、集計世代とその参照を削除し、対象の11テーブルがすべて空であることを確認した。旧対戦の元棋譜、研究参加・同意履歴、アカウントはこの作業で削除していない。
+- 同日に[サーバー側の受付を変更](../supabase/migrations/20270101232856_retire_research_enrollment_and_viewing.sql)した。新規参加、再参加、再同意を拒否し、匿名・ログイン済みの両方で集合統計の閲覧権限を解除した。既存の同意履歴は変更せず、本人による確認・撤回、旧アカウント削除時の対応解除を維持する。
 - アプリは研究参加や集合統計を提供しない。端末の棋譜・検討・変化保存は Research から独立している。停止確認には[読み取り手順](03_研究データ/研究データ運用.md)を使う。
 
 ### 費用と変更管理
