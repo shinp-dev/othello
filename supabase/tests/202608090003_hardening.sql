@@ -1,6 +1,6 @@
 -- Run with `supabase test db` against local Supabase/Postgres + pgTAP.
 begin;
-select plan(286);
+select plan(289);
 
 select ok(not has_function_privilege('anon', 'public.prune_user_game_records(uuid)', 'execute'), 'anon cannot execute prune_user_game_records');
 select ok(not has_function_privilege('authenticated', 'public.prune_user_game_records(uuid)', 'execute'), 'authenticated cannot execute prune_user_game_records');
@@ -177,7 +177,7 @@ select ok(
   'RLS is enabled on every private research table'
 );
 select ok(has_function_privilege('authenticated', 'public.get_research_participation_status()', 'execute'), 'authenticated can read research status through RPC');
-select ok(has_function_privilege('authenticated', 'public.set_research_participation(boolean,integer)', 'execute'), 'authenticated can change research participation through RPC');
+select ok(has_function_privilege('authenticated', 'public.set_research_participation(boolean,integer)', 'execute'), 'authenticated can access the withdrawal RPC');
 select ok(not has_function_privilege('anon', 'public.get_research_participation_status()', 'execute'), 'anon cannot read research status');
 select ok(not has_function_privilege('anon', 'public.set_research_participation(boolean,integer)', 'execute'), 'anon cannot change research participation');
 select ok(not has_function_privilege('authenticated', 'public.claim_research_validation_batch(integer,integer)', 'execute'), 'authenticated cannot claim research validation jobs');
@@ -185,7 +185,7 @@ select ok(not has_function_privilege('authenticated', 'public.complete_research_
 select ok(not has_function_privilege('anon', 'public.claim_research_validation_batch(integer,integer)', 'execute'), 'anon cannot claim research validation jobs');
 select ok(has_function_privilege('service_role', 'public.claim_research_validation_batch(integer,integer)', 'execute'), 'service role can claim research validation jobs');
 select ok(has_function_privilege('service_role', 'public.complete_research_validation(bigint,uuid,integer,boolean,text,integer,integer)', 'execute'), 'service role can complete research validation jobs');
-select ok(has_function_privilege('authenticated', 'public.get_research_position(text,text)', 'execute'), 'authenticated can call the privacy-safe research position RPC');
+select ok(not has_function_privilege('authenticated', 'public.get_research_position(text,text)', 'execute'), 'authenticated cannot read Research statistics');
 select ok(not has_function_privilege('anon', 'public.get_research_position(text,text)', 'execute'), 'anon cannot call the research position RPC');
 select ok(not has_function_privilege('authenticated', 'public.claim_research_aggregation_build(integer)', 'execute'), 'authenticated cannot claim aggregate builds');
 select ok(not has_function_privilege('authenticated', 'public.get_research_aggregation_sources(bigint,uuid,bigint,integer)', 'execute'), 'authenticated cannot read aggregate source pages');
@@ -267,13 +267,34 @@ select ok(position('raw_user_meta_data' in pg_get_functiondef('public.handle_new
 
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000007', false);
 select set_config('request.jwt.claim.role', 'authenticated', false);
+-- Only test fixtures can create historic consent periods. The client RPC is
+-- exercised under the real authenticated role, even with a valid consent version.
+set local role authenticated;
 select ok(not (select participation_on from public.get_research_participation_status()), 'research participation starts OFF');
-select ok((select participation_on from public.set_research_participation(true, 1)), 'current consent opt-in turns participation ON');
-select is((select count(*)::int from research_private.research_subjects where account_user_id = '00000000-0000-0000-0000-000000000007'), 1, 'opt-in links exactly one research subject');
+select throws_ok($$select public.set_research_participation(true, 1)$$,
+  '42501', 'research enrollment closed', 'new enrollment is closed');
+select throws_ok($$select public.set_research_participation(null, 1)$$,
+  '42501', 'research enrollment closed', 'NULL cannot enroll or withdraw');
+select ok(not (select participation_on from public.set_research_participation(false)), 'withdrawal without membership is a no-op');
+reset role;
+select is((select count(*)::int from research_private.research_subjects), 0, 'no new research subject created');
+
+create function pg_temp.seed_legacy_participation()
+returns void language plpgsql as $$
+begin
+  insert into research_private.research_subjects(account_user_id) values (auth.uid())
+    on conflict (account_user_id) where account_user_id is not null do nothing;
+  insert into research_private.participation_periods(research_subject_id, policy_version_at_start, consent_version)
+    select s.research_subject_id, p.policy_version, p.research_consent_version
+      from research_private.research_subjects s cross join research_private.policy_versions p
+     where s.account_user_id = auth.uid() and p.is_active;
+end;
+$$;
+select pg_temp.seed_legacy_participation();
+set local role authenticated;
+select ok((select participation_on from public.get_research_participation_status()), 'existing consent can still be checked');
+reset role;
 select ok((select research_subject_id <> account_user_id from research_private.research_subjects where account_user_id = '00000000-0000-0000-0000-000000000007'), 'research subject ID is independent from account identity');
-select is((select count(*)::int from research_private.participation_periods where ended_at is null), 1, 'opt-in creates one open participation period');
-select public.set_research_participation(true, 1);
-select is((select count(*)::int from research_private.participation_periods), 1, 'repeated valid opt-in is idempotent');
 select throws_ok(
   $$insert into research_private.research_subjects(account_user_id) values ('00000000-0000-0000-0000-000000000007')$$,
   '23505', null, 'one account cannot have multiple linked research subjects'
@@ -285,11 +306,16 @@ select throws_ok(
      where s.account_user_id = '00000000-0000-0000-0000-000000000007' and p.is_active$$,
   '23505', null, 'one research subject cannot have multiple open participation periods'
 );
+set local role authenticated;
 select ok(not (select participation_on from public.set_research_participation(false)), 'opt-out turns participation OFF');
 select ok(not (select can_view_research_data from public.get_research_participation_status()), 'opt-out cannot retain research viewing eligibility');
+select ok(not (select participation_on from public.set_research_participation(false)), 'repeated withdrawal is harmless');
+select throws_ok($$select public.set_research_participation(true, 1)$$,
+  '42501', 'research enrollment closed', 're-enrollment is closed');
+reset role;
 select is((select count(*)::int from research_private.participation_periods where ended_at is null), 0, 'opt-out closes the current period');
-select ok((select participation_on from public.set_research_participation(true, 1)), 're-opt-in starts participation again');
-select is((select count(*)::int from research_private.participation_periods), 2, 're-opt-in creates a new period instead of reopening the old one');
+select is((select count(*)::int from research_private.participation_periods), 1, 'failed re-enrollment preserves the closed period');
+select pg_temp.seed_legacy_participation();
 
 insert into research_private.consent_versions(consent_version, effective_at, document_sha256, summary)
 values (2, now(), repeat('2', 64), 'test-only consent version 2');
@@ -302,9 +328,10 @@ insert into research_private.policy_versions(
 select ok(not (select participation_on from public.get_research_participation_status()), 'consent mismatch is not active participation');
 select ok((select reconsent_required from public.get_research_participation_status()), 'consent mismatch requires re-consent');
 select ok(not (select collection_allowed from public.get_research_participation_status()), 'consent mismatch cannot collect research data');
-select ok((select participation_on from public.set_research_participation(true, 2)), 're-consent starts a current-version period');
-select is((select count(*)::int from research_private.participation_periods), 3, 're-consent creates another new period');
-select is((select count(*)::int from research_private.participation_periods where ended_at is null and consent_version = 2), 1, 'only one current-consent period remains open');
+select throws_ok($$select public.set_research_participation(true, 2)$$,
+  '42501', 'research enrollment closed', 'new consent version cannot reopen enrollment');
+select is((select count(*)::int from research_private.participation_periods), 2, 'no period added by re-consent');
+select is((select count(*)::int from research_private.participation_periods where ended_at is null and consent_version = 1), 1, 'failed re-consent leaves existing consent unchanged');
 
 create function pg_temp.create_research_match(p_match_id uuid)
 returns void language plpgsql as $$
@@ -337,9 +364,9 @@ $$;
 
 select set_config('request.jwt.claim.role', 'authenticated', false);
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000008', false);
-select public.set_research_participation(true, 2);
+select pg_temp.seed_legacy_participation();
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000009', false);
-select public.set_research_participation(true, 2);
+select pg_temp.seed_legacy_participation();
 select pg_temp.create_research_match('00000000-0000-0000-0000-000000000201');
 select is((select count(*)::int from research_private.games), 0, 'collection disabled captures no CONFIRMED research game');
 
@@ -352,7 +379,7 @@ select pg_temp.create_research_match('00000000-0000-0000-0000-000000000202');
 select is((select count(*)::int from research_private.games), 0, 'both OFF creates no research source or contributor');
 
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000008', false);
-select public.set_research_participation(true, 2);
+select pg_temp.seed_legacy_participation();
 select pg_temp.create_research_match('00000000-0000-0000-0000-000000000203');
 select is((select count(*)::int from research_private.games), 1, 'Black ON and White OFF creates one compact source');
 select is((select count(*)::int from research_private.game_contributors), 1, 'Black ON and White OFF creates one contributor');
@@ -367,14 +394,14 @@ select is((select outcome_from_subject_perspective from research_private.game_co
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000008', false);
 select public.set_research_participation(false);
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000009', false);
-select public.set_research_participation(true, 2);
+select pg_temp.seed_legacy_participation();
 select pg_temp.create_research_match('00000000-0000-0000-0000-000000000204');
 select is((select count(*)::int from research_private.games), 2, 'Black OFF and White ON creates another compact source');
 select ok((select count(*) = 1 and bool_and(disc = 'WHITE')
   from research_private.game_contributors where research_game_id = (select max(research_game_id) from research_private.games)), 'only the opted-in White subject is captured');
 
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000008', false);
-select public.set_research_participation(true, 2);
+select pg_temp.seed_legacy_participation();
 select pg_temp.create_research_match('00000000-0000-0000-0000-000000000205');
 select is((select count(*)::int from research_private.games), 3, 'both ON creates one additional compact source');
 select is((select count(*)::int from research_private.game_contributors
@@ -480,7 +507,7 @@ values ('00000000-0000-0000-0000-000000000010', 'authenticated', 'authenticated'
   'research-reader@example.test', '', now(), '{}', '{"display_name":"research-reader"}');
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000010', false);
 select set_config('request.jwt.claim.role', 'authenticated', false);
-select public.set_research_participation(true, 3);
+select pg_temp.seed_legacy_participation();
 update research_private.participation_periods
    set started_at = now() - interval '100 days'
  where participation_id = (select current_participation_id from public.get_research_participation_status());
@@ -735,12 +762,18 @@ select ok(not exists (
 
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000010', false);
 select set_config('request.jwt.claim.role', 'authenticated', false);
+-- Even a caller who qualified under the old policy cannot access the endpoint.
+set local role authenticated;
+select throws_ok($$select public.get_research_position('r8v1n1:0000000810000000:0000001008000000:B')$$,
+  '42501', null, 'client cannot read an existing published position');
+reset role;
+-- Exercise the retained aggregate implementation as the database owner.
 create temporary table parent_research_response on commit drop as
 select public.get_research_position(
   'r8v1n1:0000000810000000:0000001008000000:B', 'ALL'
 ) as body;
 select ok((select (body ->> 'available')::boolean from parent_research_response),
-  'position with one hundred unique subjects is publicly available to an eligible caller');
+  'owner fixture returns a position at the historic publication threshold');
 select is((select (body ->> 'unique_contributors')::int from parent_research_response), 100,
   'published position reports the threshold-passing unique subject count');
 create temporary table child99_research_response on commit drop as
@@ -812,10 +845,10 @@ select ok(not (select can_view_research_data from public.get_research_participat
 select ok((select count(*) > 0 from research_private.position_aggregates
   where generation_id = (select generation_id from aggregation_claim)),
   'opt-out leaves previously accepted aggregate weight intact');
-select public.set_research_participation(true, 3);
+select pg_temp.seed_legacy_participation();
 select ok((select qualifying_game_count = 0 and not eligible
   from public.get_research_participation_status()),
-  're-opt-in starts a new participation period with zero qualifying games');
+  'a separate historical period starts with zero qualifying games');
 insert into research_private.consent_versions(consent_version, effective_at, document_sha256, summary)
 values (4, now(), repeat('d', 64), 'Research consent v4 test');
 update research_private.policy_versions set is_active = false where is_active;
