@@ -92,7 +92,10 @@ test("renders privacy policy with the same deletion URL", async () => {
   const html = await response.text();
   assert.match(html, /href="\/account-deletion"/);
   assert.match(html, /id="account-deletion"/);
-  assert.match(html, /登録から7日.*旧版の最終利用から365日/);
+  for (const page of [html, await (await render("/account-deletion")).text()]) {
+    assert.match(page, /2027年1月2日.*365日の経過を待たず.*レート.*旧オンライン対戦の棋譜を削除します/);
+    assert.match(page, /端末内の棋譜や検討データは消えません/);
+  }
   assert.match(html, /Shinp Studio/);
   assert.match(html, /13歳以上の利用者を対象/);
   assert.match(html, /shinpstudio@gmail\.com/);
@@ -295,7 +298,7 @@ test("serves the three product features and offline boundaries in the initial HT
     "どうぶつ対局", "ひよこ", "うさぎ", "コアラ", "ぞう", "ふたり対局", "1台のスマホ",
     "リアルイベント", "外部リンク", "主催者", "アプリ内での参加受付はありません",
     "棋譜の検討", "Edax", "候補手", "正方形", "端末内", "配置と手番", "変化を試せます",
-    "アカウント不要版", "ログインが必要な旧版", "初回起動時", "ダウンロード", "オフライン", "通信が必要",
+    "登録もログインも不要", "2027年1月2日のサーバーデータ削除", "初回起動時", "ダウンロード", "オフライン", "通信が必要",
   ]) assert.ok(html.includes(phrase), phrase);
   assert.doesNotMatch(html, /オンライン対局|ガチャ|コレクション|研究参加|ランキング|COMING SOON|screen-|hero-key-visual/);
   for (const href of [
