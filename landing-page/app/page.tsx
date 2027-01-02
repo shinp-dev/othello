@@ -31,9 +31,6 @@ export default function Home() {
       </header>
 
       <main>
-        <aside className="wrap policy-notice">
-          <a className="guide" href="/account-deletion">旧アカウントをお持ちの方へ（2027年1月2日のサーバーデータ削除について）</a>
-        </aside>
         <section className="hero" aria-labelledby="headline">
           <div className="wrap hero-layout">
             <div className="intro">
@@ -131,7 +128,7 @@ export default function Home() {
       <footer className="wrap site-footer">
         <a href="#top">ちゃんりば</a>
         <a href="/privacy">プライバシーポリシー</a>
-        <a href="/account-deletion">旧アカウントの削除</a>
+        <a href="/account-deletion">旧アカウントの削除完了</a>
         <a href="mailto:shinpstudio@gmail.com">お問い合わせ</a>
         <span>© Shinp Studio</span>
       </footer>

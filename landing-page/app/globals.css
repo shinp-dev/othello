@@ -97,24 +97,17 @@ h1 span { color: var(--green); }
 .site-footer a:first-child { font-size: 19px; font-weight: 700; margin-right: auto; }
 .site-footer span { color: var(--copy); }
 
-/* Privacy, technical help and legacy account flows */
+/* Privacy, technical help and legacy account notice */
 .policy-page-inner { width: min(760px,89%); margin-inline: auto; padding-block: clamp(34px,6vw,80px); }
 .policy-page h1 { font-size: clamp(27px,5vw,44px); margin: 12px 0 24px; }
 .policy-page h2 { margin-top: 42px; font-size: 23px; }
 .policy-page ul,.policy-page ol { padding-left: 22px; margin-block: 16px; }
 .policy-page li { color: var(--copy); margin-bottom: 10px; }
 .policy-back { margin-bottom: 30px; }
-.policy-updated,.section-kicker,.deletion-form .deletion-form-note { font-size: 13px; }
+.policy-updated,.section-kicker { font-size: 13px; }
 .section-kicker { color: var(--green); font-weight: 700; letter-spacing: .12em; }
-.policy-footer,.deletion-form-divider { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--line); }
-.policy-notice,.deletion-form-status { background: var(--mist); color: var(--ink); border-left: 3px solid var(--green); padding: 12px 18px; margin-block: 20px; }
-.deletion-form { border: 1px solid var(--line); padding: clamp(18px,4vw,36px); border-radius: 16px; margin-block: 30px; }
-.deletion-form h2 { margin-top: 0; }
-.deletion-form h3 { margin-bottom: 10px; }
-.deletion-form label,.deletion-form input { display: block; width: 100%; margin-top: 18px; }
-.deletion-form input { margin-top: 6px; border: 1px solid #729582; border-radius: 6px; font: inherit; padding: 7px 10px; }
-.deletion-form button { background: var(--green); color: white; font: inherit; font-weight: bold; border-radius: 10px; border: none; margin: 16px 0 10px; padding: 11px 19px; cursor: pointer; }
-.deletion-form button:disabled { cursor: not-allowed; opacity: .6; }
+.policy-footer { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--line); }
+.policy-notice { background: var(--mist); color: var(--ink); border-left: 3px solid var(--green); padding: 12px 18px; margin-block: 20px; }
 
 @media (max-width: 900px) {
   .hero-body small { margin: 8px auto 0; }
