@@ -31,6 +31,9 @@ export default function Home() {
       </header>
 
       <main>
+        <aside className="wrap policy-notice">
+          <a className="guide" href="/account-deletion">旧アカウントをお持ちの方へ（2027年1月2日のサーバーデータ削除について）</a>
+        </aside>
         <section className="hero" aria-labelledby="headline">
           <div className="wrap hero-layout">
             <div className="intro">
@@ -41,7 +44,7 @@ export default function Home() {
             <div className="hero-body">
               <p>ひよこと腕試し。友だちとは1台で。<br />迷った一手は、あとでじっくり検討。</p>
               <Download />
-              <small>このページではアカウント不要版を紹介しています。Google Play の配信状況によっては、ログインが必要な旧版が表示されます。</small>
+              <small>現行版は登録もログインも不要です。旧版をお使いの方は、アプリを削除せずに更新してください。</small>
             </div>
           </div>
         </section>
